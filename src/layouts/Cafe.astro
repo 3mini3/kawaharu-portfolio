@@ -37,7 +37,13 @@ const { title, description, sample, archive } = Astro.props;
     <button id="motion" type="button" hidden>
       <svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path /></svg>
     </button>
-    <script is:inline defer src="/reading/cafe.js"></script>
+    <div class="agent-note" aria-hidden="true" hidden>
+      <svg width="20" height="16" viewBox="0 0 5 4" fill="currentColor">
+        <path fill-rule="evenodd" d="M1 0h3v1h1v2H4v1H1V3H0V1h1zM1 2v1h1V2zm2 0v1h1V2z" />
+      </svg>
+      <span></span>
+    </div>
+    <script is:inline type="module" src="/reading/cafe.js"></script>
     <nav>
       <a class="brand" href="/"><img src="/paw.png" alt="" />kawaharu.dev</a>
       {archive ? <a href="/posts/index.xml">RSS ↗</a> : <a href="/posts/">記事一覧へ　↗</a>}
