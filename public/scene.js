@@ -11,6 +11,22 @@
   const initial = initialScene();
   root.dataset.scene = initial;
   root.dataset.mode = initial;
+  // Remember each menu independently across the café, home and museum.
+  const menus = { day: ["coffee", "tea"], night: ["champagne", "wine"] };
+  const drinks = {};
+  function selectDrink(mode, advance = false) {
+    const storageKey = key + ".drink." + mode;
+    const menu = menus[mode];
+    let last = drinks[mode];
+    try { last = sessionStorage.getItem(storageKey) ?? last; } catch {}
+    const choice = advance && last === menu[0] ? menu[1]
+      : !advance && menu.includes(last) ? last : menu[0];
+    root.dataset.drink = drinks[mode] = choice;
+    if (advance || !override()) {
+      try { sessionStorage.setItem(storageKey, choice); } catch {}
+    }
+  }
+  selectDrink(initial);
   function smoothstep(start, end, value) {
     const t = Math.min(1, Math.max(0, (value - start) / (end - start)));
     return t * t * (3 - 2 * t);
@@ -178,6 +194,10 @@
     }
     button.addEventListener("click", () => {
       const next = root.dataset.mode === "night" ? "day" : "night";
+      if (override()) {
+        try { sessionStorage.setItem(key + ".drink." + root.dataset.mode, root.dataset.drink); } catch {}
+      }
+      selectDrink(next, true);
       show(next);
       try { sessionStorage.setItem(key,next); } catch {}
       if (override()) {
@@ -194,6 +214,7 @@
     window.addEventListener("pageshow",e=>{
       if(e.persisted){
         const next = initialScene();
+        selectDrink(next);
         show(next);
         document.dispatchEvent(new Event("scene-snap"));
       }
