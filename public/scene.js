@@ -194,18 +194,23 @@
       ctx.fillRect(-3 * radius, -3 * radius, 6 * radius, 6 * radius);
     }
     ctx.globalAlpha = alpha;
+    // Sample the tilted phase in lunar coordinates, keeping the disk on the pixel grid.
+    // The horizontal mirror above reverses the tilt for waning phases.
+    const cos = Math.cos(Math.PI / 6);
+    const sin = moonPhase > 4 ? -0.5 : 0.5;
+    const radiusSquared = (radius + 0.3) ** 2;
     for (let row = -radius; row <= radius; row++) {
-      const edge = Math.floor(Math.sqrt((radius + 0.3) ** 2 - row ** 2));
-      const width = 2 * edge + 1;
-      const light = phase === 2 ? edge : Math.round(width * lit);
-      const left = edge + 1 - light;
-      ctx.fillStyle = "#101d40";
-      ctx.fillRect(-edge, row, width - light, 1);
-      if (!light) continue;
-      ctx.fillStyle = "#ffe7a9";
-      ctx.fillRect(left, row, light, 1);
-      ctx.fillStyle = "#fffbe2";
-      ctx.fillRect(left + 1, row, light - 1, 1);
+      const edge = Math.floor(Math.sqrt(radiusSquared - row ** 2));
+      let wasLit = false;
+      for (let col = -edge; col <= edge; col++) {
+        const u = col * cos + row * sin;
+        const v = row * cos - col * sin;
+        const boundary = (1 - 2 * lit) * Math.sqrt(radiusSquared - v ** 2);
+        const isLit = u > boundary;
+        ctx.fillStyle = !isLit ? "#101d40" : wasLit ? "#fffbe2" : "#ffe7a9";
+        ctx.fillRect(col, row, 1, 1);
+        wasLit = isLit;
+      }
     }
     ctx.restore();
   }
