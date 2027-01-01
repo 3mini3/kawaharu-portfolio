@@ -9,7 +9,7 @@ GitHub OAuth 認証は Cloudflare Pages Functions（`functions/api/auth.js` / `f
 ## 構成ファイル
 
 - `public/admin/index.html` — `/admin/` の管理画面エントリーポイント（`noindex, nofollow` 指定）
-- `public/admin/config.yml` — Sveltia CMS の設定（POSTS / WORKS コレクション定義、画像保存先、GitHub バックエンド設定）
+- `public/admin/config.yml` — Sveltia CMS の設定（`https://kawaharu.dev` / `branch: main`、POSTS・WORKS コレクション定義、画像保存先）
 - `functions/api/auth.js` — GitHub OAuth 認可開始エンドポイント（`GET /api/auth`、CSRF 対策の `state` Cookie を発行）
 - `functions/api/callback.js` — GitHub OAuth コールバック・アクセストークン交換エンドポイント（`GET /api/callback`）
 
@@ -20,11 +20,11 @@ GitHub OAuth 認証は Cloudflare Pages Functions（`functions/api/auth.js` / `f
 1. GitHub にログインし、**Settings → Developer settings → OAuth Apps → New OAuth App** を開きます。
 2. 以下を入力して **Register application** をクリックします。
 
-| 項目 | プレビュー環境（現在） |
+| 項目 | 本番環境（`https://kawaharu.dev`） |
 | --- | --- |
-| **Application name** | `kawaharu.dev CMS (Preview)` など任意 |
-| **Homepage URL** | `https://portfolio-preview.kawaharu-dev.pages.dev` |
-| **Authorization callback URL** | `https://portfolio-preview.kawaharu-dev.pages.dev/api/callback` |
+| **Application name** | `kawaharu.dev CMS` など任意 |
+| **Homepage URL** | `https://kawaharu.dev` |
+| **Authorization callback URL** | `https://kawaharu.dev/api/callback` |
 
 3. 作成後の画面で **Client ID** を控えます。
 4. **Generate a new client secret** をクリックし、表示された **Client secret** を控えます（再表示できないため注意）。
@@ -35,31 +35,24 @@ GitHub OAuth 認証は Cloudflare Pages Functions（`functions/api/auth.js` / `f
 
 1. Cloudflare ダッシュボードで **Workers & Pages → `kawaharu-dev`** を開きます。
 2. **Settings → Variables and Secrets**（または Environment variables）を開きます。
-3. **Preview** 環境（本番でも使う場合は **Production** 環境にも）に以下の 2 つを登録します。
+3. **Production** 環境（プレビューでも使う場合は **Preview** 環境にも）に以下の 2 つを登録します。
 
 | 変数名 | 値 | 種別 |
 | --- | --- | --- |
 | `GITHUB_CLIENT_ID` | 手順 1 の Client ID | Text / Secret |
 | `GITHUB_CLIENT_SECRET` | 手順 1 の Client secret | **Secret（暗号化）** |
 
-4. 環境変数を保存した後、Cloudflare Pages を再デプロイします（Pages Functions はデプロイ時に環境変数が反映されます）。
-
-```powershell
-bun run build
-bunx wrangler pages deploy dist --project-name kawaharu-dev --branch portfolio-preview
-```
-
-> `wrangler pages deploy dist` をリポジトリ直下で実行すると、`functions/` ディレクトリも自動的にビルド・デプロイされます。
+4. Git 連携のリポジトリ・Production ブランチを `3mini3/kawaharu-portfolio` の `main` に設定し、再デプロイします（Pages Functions はデプロイ時に環境変数が反映されます）。
 
 ---
 
 ## 3. `/admin/` からログインして使う
 
-1. ブラウザで `https://portfolio-preview.kawaharu-dev.pages.dev/admin/` を開きます。
-2. **GitHub でログイン**（Sign in with GitHub）をクリックします。
+1. ブラウザで `https://kawaharu.dev/admin/` を開きます。
+2. **GitHub にログイン**（Sign in with GitHub）をクリックします。
 3. ポップアップで GitHub の認可画面が開くので許可すると、自動的に管理画面へログインします。
 4. 左メニューの **ブログ記事（POSTS）** / **作品（WORKS）** から記事や作品を作成・編集・削除できます。
-5. 保存すると `3mini3/kawaharu-portfolio` の `portfolio-preview` ブランチへ直接コミットされます。
+5. 保存すると `3mini3/kawaharu-portfolio` の `main` ブランチへ直接コミットされ、Cloudflare Pages の自動ビルドでサイトに反映されます。
 
 ### 記事・作品の反映と注意点
 
@@ -72,22 +65,7 @@ bunx wrangler pages deploy dist --project-name kawaharu-dev --branch portfolio-p
 
 ---
 
-## 4. 本番ドメイン（`https://kawaharu.dev`）へ切り替えるとき
-
-本番へ移行する際は、以下の 3 箇所を更新します。
-
-1. `public/admin/config.yml`:
-   - `backend.branch`: 本番用ブランチ名（例: `main`）
-   - `backend.base_url`: `https://kawaharu.dev`
-   - `site_url` / `display_url`: `https://kawaharu.dev`
-2. GitHub OAuth App（または本番用の新しい OAuth App を作成）:
-   - **Homepage URL**: `https://kawaharu.dev`
-   - **Authorization callback URL**: `https://kawaharu.dev/api/callback`
-3. Cloudflare Pages の **Production** 環境変数に `GITHUB_CLIENT_ID` と `GITHUB_CLIENT_SECRET` を設定してデプロイ。
-
----
-
-## 5. ローカルでの動作確認手順
+## 4. ローカルでの動作確認手順
 
 ### 静的サイト + `/admin/` の確認
 

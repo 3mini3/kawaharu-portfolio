@@ -1,9 +1,9 @@
 name: Astro build
 on:
   push:
-    branches: [portfolio-preview]
+    branches: [main, portfolio-preview]
   pull_request:
-    branches: [portfolio-preview]
+    branches: [main, portfolio-preview]
   workflow_dispatch:
 permissions:
   contents: read
