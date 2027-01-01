@@ -197,6 +197,7 @@ function createSky(canvas) {
   function layout() {
     if (signal.aborted || !canvas.isConnected) return;
     (wide.matches ? scene.parentNode : desk).append(control);
+    (wide.matches ? scene : desk).append(note);
     resize();
     paint();
     sync();
