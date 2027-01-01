@@ -59,7 +59,8 @@ body:not(.b)>#scene-mode {position:fixed;top:12px;right:102px;z-index:4;filter:d
   .profile h1,
   .profile .handle,
   .profile nav a,
-  #scene-mode {
+  #scene-mode,
+  #bgm-toggle {
     transition: color 0.35s ease, text-shadow 0.35s ease;
   }
 }
