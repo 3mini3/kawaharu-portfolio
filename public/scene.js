@@ -8,7 +8,24 @@
     try { return sessionStorage.getItem(key) === "day" ? "day" : "night"; }
     catch { return "night"; }
   }
-  root.dataset.scene = initialScene();
+  const initial = initialScene();
+  root.dataset.scene = initial;
+  root.dataset.mode = initial;
+  function smoothstep(start, end, value) {
+    const t = Math.min(1, Math.max(0, (value - start) / (end - start)));
+    return t * t * (3 - 2 * t);
+  }
+  function applyTheme(p) {
+    const clamped = Math.min(1, Math.max(0, p));
+    const ink = smoothstep(0.42, 0.58, clamped);
+    const twilight = Math.sin(Math.PI * clamped);
+    root.style.setProperty("--day", clamped.toFixed(4));
+    root.style.setProperty("--day-pct", (clamped * 100).toFixed(2) + "%");
+    root.style.setProperty("--ink-day", ink.toFixed(4));
+    root.style.setProperty("--ink-day-pct", (ink * 100).toFixed(2) + "%");
+    root.style.setProperty("--twilight", twilight.toFixed(4));
+  }
+  applyTheme(initial === "day" ? 1 : 0);
   // Match the wall to the interpolated landscape bounds, so the oak frame
   // stays attached even when the viewport and the painting have different ratios.
   function paintingTransform() {
@@ -135,8 +152,7 @@
   document.addEventListener("DOMContentLoaded", () => {
     root.dataset.mode = root.dataset.scene;
     const museum = document.body.classList.contains("museum");
-    if (museum) root.style.setProperty("--sky-state", "paused");
-    initDaylight();
+    initDaylight(museum);
     // Keep URL previews local to this visit, without writing a manual preference.
     const links = document.querySelectorAll(".museum header a, .museum .exhibit, .museum .portal, .museum article footer a, .info [aria-labelledby=works] a");
     function previewLinks(mode) {
@@ -155,7 +171,6 @@
     button.innerHTML = '<svg aria-hidden="true" viewBox="0 0 24 24" fill="currentColor"><path class="sun" d="M13 22h-2v-3h2v3Zm-6-3H5v-2h2v2Zm12 0h-2v-2h2v2Zm-4-2H9v-2h6v2Zm-6-2H7V9h2v6Zm8 0h-2V9h2v6ZM5 13H2v-2h3v2Zm17 0h-3v-2h3v2Zm-7-4H9V7h6v2ZM7 7H5V5h2v2Zm12 0h-2V5h2v2Zm-6-2h-2V2h2v3Z"/><path class="moon" d="M18 22H8v-2h10v2ZM8 20H6v-2h2v2Zm12 0h-2v-2h2v2ZM6 18H4v-2h2v2Zm16 0h-2v-4h-2v-2h2v-2h2v8ZM4 16H2V6h2v10Zm14 0h-6v-2h6v2Zm-6-2h-2v-2h2v2Zm-2-2H8V6h2v6ZM6 6H4V4h2v2Zm8-2h-2v2h-2V4H6V2h8v2Z"/></svg>';
     function show(mode) {
       root.dataset.mode = mode;
-      if (museum) root.dataset.scene = mode;
       button.title = mode === "night" ? "昼に切り替える" : "夜に切り替える";
       button.setAttribute("aria-label",button.title);
     }
@@ -174,7 +189,13 @@
     if (nav) nav.insertBefore(button,nav.lastElementChild);
     else document.body.append(button);
     show(root.dataset.scene);
-    window.addEventListener("pageshow",e=>{if(e.persisted)show(initialScene())});
+    window.addEventListener("pageshow",e=>{
+      if(e.persisted){
+        const next = initialScene();
+        show(next);
+        document.dispatchEvent(new Event("scene-snap"));
+      }
+    });
   });
 
   // day-clouds.png: original gradient, six cumulus cells (240x120),
@@ -280,13 +301,21 @@
     });
   }
 
-  async function initDaylight() {
-    const canvases = [...document.querySelectorAll(".daylight")];
-    if (!canvases.length) return;
-    const [image, land] = await Promise.all([
-      loadImage("/day-clouds.png"),
-      loadImage("/day-land.png"),
-    ]);
+  function initDaylight(museum) {
+    let image = null, land = null, loadingAssets = false;
+    function ensureAssets() {
+      if (image || loadingAssets) return;
+      if (!document.querySelector(".daylight")) return;
+      loadingAssets = true;
+      Promise.all([
+        loadImage("/day-clouds.png"),
+        loadImage("/day-land.png"),
+      ]).then(([img, lnd]) => {
+        image = img;
+        land = lnd;
+        sync();
+      }).catch(() => { loadingAssets = false; });
+    }
     const reduced = matchMedia("(prefers-reduced-motion: reduce)");
     const target = () => root.dataset.mode === "day" ? 1 : 0;
     let lastMode = root.dataset.mode;
@@ -295,6 +324,7 @@
     let seconds = 0, last = 0, lastStarDraw = 0, frame, transitioning = false;
     const visible = new Set();
     function paint(canvas) {
+      if (!image || !land) return;
       const w = canvas.width, h = canvas.height;
       const ctx = canvas.getContext("2d");
       const cafe = canvas.parentNode.matches(".cafe-scene");
@@ -427,9 +457,11 @@
       if (canvas.closest(".landscape")) window.pixelatePainting(ctx);
     }
 
-    function update(now) {
+    function update(now, forceInstant = false) {
       const state = root.style.getPropertyValue("--sky-state");
-      const moving = !document.hidden && (state ? state === "running" : !reduced.matches);
+      const pausedByUser = !museum && state === "paused";
+      const themeMoving = !document.hidden && !reduced.matches && !pausedByUser;
+      const ambientMoving = themeMoving && !museum && visible.size > 0;
       const dt = last ? Math.min(100, now - last) : 0;
       const previous = darkMs;
       const mode = root.dataset.mode;
@@ -440,7 +472,7 @@
         lagMs = Math.round(lagDuration * Math.min(1, settled * 1.25));
         lastMode = mode;
       }
-      const instant = !moving || reduced.matches || !visible.size;
+      const instant = forceInstant || !themeMoving;
       if (instant) {
         sunU = day;
         colorMix = day;
@@ -490,6 +522,7 @@
         }
       }
 
+      applyTheme(colorMix);
       const theme = colorMix >= 0.5 ? "day" : "night";
       if (root.dataset.scene !== theme) root.dataset.scene = theme;
       const galaxy = fade(2400, fullNight);
@@ -500,27 +533,31 @@
           lastStarDraw = now;
         }
       }
-      if (moving && (colorMix > 0 || sunU > 0)) seconds += dt / 1000;
+      if (ambientMoving && (colorMix > 0 || sunU > 0)) seconds += dt / 1000;
       for (const canvas of visible) paint(canvas);
       last = now;
+      const hasSky = visible.size > 0;
       transitioning =
         colorMix !== day ||
-        sunU !== day ||
-        darkMs !== (day ? 0 : fullNight) ||
-        cloudMs !== (day ? fullClouds : 0) ||
-        lagMs > 0;
-      if (moving && visible.size && (day || transitioning))
+        (hasSky && (
+          sunU !== day ||
+          darkMs !== (day ? 0 : fullNight) ||
+          cloudMs !== (day ? fullClouds : 0) ||
+          lagMs > 0
+        ));
+      if (themeMoving && (transitioning || (day && ambientMoving)))
         frame = requestAnimationFrame(tick);
     }
     function tick(now) {
       if (now - last >= (transitioning ? 16 : 50)) update(now);
       else frame = requestAnimationFrame(tick);
     }
-    function sync() {
+    function sync(forceInstant = false) {
       attachCanvases();
+      ensureAssets();
       cancelAnimationFrame(frame);
       last = 0;
-      update(performance.now());
+      update(performance.now(), forceInstant === true);
     }
     const resize = new ResizeObserver(entries => {
       for (const { target: canvas, contentRect: rect } of entries) {
@@ -560,12 +597,22 @@
         }
       }
     }
+    let lastSkyState = root.style.getPropertyValue("--sky-state");
     attachCanvases();
-    sync();
-    document.addEventListener("astro:hydrate", sync, true);
-    new MutationObserver(sync).observe(root, { attributes:true, attributeFilter:["data-mode","style"] });
-    new MutationObserver(sync).observe(document.body, { attributes:true, attributeFilter:["class"] });
-    document.addEventListener("visibilitychange", sync);
-    reduced.addEventListener("change", sync);
+    ensureAssets();
+    sync(true);
+    document.addEventListener("astro:hydrate", () => sync(), true);
+    document.addEventListener("scene-snap", () => sync(true));
+    new MutationObserver(records => {
+      const skyState = root.style.getPropertyValue("--sky-state");
+      const modeChanged = records.some(r => r.attributeName === "data-mode");
+      if (modeChanged || skyState !== lastSkyState) {
+        lastSkyState = skyState;
+        sync();
+      }
+    }).observe(root, { attributes:true, attributeFilter:["data-mode","style"] });
+    new MutationObserver(() => sync()).observe(document.body, { attributes:true, attributeFilter:["class"] });
+    document.addEventListener("visibilitychange", () => sync());
+    reduced.addEventListener("change", () => sync());
   }
 })();

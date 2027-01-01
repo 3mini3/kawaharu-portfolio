@@ -1,23 +1,17 @@
 @import "./serif/index.css";
 :root {
   color-scheme: light;
-  --paper:#fcf6e9;
-  --ink:#322e31;
-  --heading:#322e31;
-  --accent:#964c2c;
-  --muted:#61493a;
-  --rule:#b7977055;
-  --intro:#654837;
+  --paper-base: color-mix(in oklab, #10192b, #fcf6e9 var(--day-pct, 0%));
+  --paper: color-mix(in oklab, var(--paper-base), #d49576 calc(var(--twilight, 0) * 14%));
+  --ink: color-mix(in oklab, #dce3ee, #322e31 var(--ink-day-pct, 0%));
+  --heading: color-mix(in oklab, #fff5df, #322e31 var(--ink-day-pct, 0%));
+  --accent: color-mix(in oklab, #f3ca8e, #964c2c var(--day-pct, 0%));
+  --muted: color-mix(in oklab, #aebdd3, #61493a var(--ink-day-pct, 0%));
+  --rule: color-mix(in oklab, #93a9cb40, #b7977055 var(--day-pct, 0%));
+  --intro: color-mix(in oklab, #cddaf0, #654837 var(--ink-day-pct, 0%));
 }
 :root[data-scene="night"] {
-  color-scheme:dark;
-  --paper:#10192b;
-  --ink:#dce3ee;
-  --heading:#fff5df;
-  --accent:#f3ca8e;
-  --muted:#aebdd3;
-  --rule:#93a9cb40;
-  --intro:#cddaf0;
+  color-scheme: dark;
 }
 @media(min-width:901px){
  body.b{--page:clamp(600px,56vw,840px);--side:calc((100% - var(--page))/2);margin-inline:var(--side);background:var(--paper);min-height:100vh}
