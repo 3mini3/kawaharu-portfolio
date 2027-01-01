@@ -9,6 +9,48 @@
     catch { return "night"; }
   }
   root.dataset.scene = initialScene();
+  // Match the wall to the interpolated landscape bounds, so the oak frame
+  // stays attached even when the viewport and the painting have different ratios.
+  function paintingTransform() {
+    const painting = document.querySelector(".landscape");
+    if (!painting) return "";
+    const { x, y, width, height } = painting.getBoundingClientRect();
+    if (x >= innerWidth || x + width <= 0 || !width || !height) return "";
+    const scale = Math.max(innerWidth / width, innerHeight / height);
+    const left = (innerWidth - width * scale) / 2;
+    const top = (innerHeight - height * scale) / 2;
+    return JSON.stringify({
+      wall: `translate(${left - x * scale}px,${top - y * scale}px) scale(${scale})`,
+      painting: `translate(${x}px,${y}px)`,
+      view: `translate(${left}px,${top}px) scale(${scale})`,
+      width: width + "px", height: height + "px",
+    });
+  }
+  const zoomKey = "kawaharu.paintingTransform";
+  window.addEventListener("pageswap", e => {
+    if (!e.viewTransition || !document.querySelector(".museum")) return;
+    try { sessionStorage.setItem(zoomKey, paintingTransform()); } catch {}
+  });
+  window.addEventListener("pagereveal", e => {
+    const transition = e.viewTransition;
+    if (!transition || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const from = window.navigation?.activation?.from?.url;
+    if (!from) return;
+    const entering = new URL(from).pathname === "/";
+    const leaving = location.pathname === "/" && new URL(from).pathname.startsWith("/works/");
+    if (!entering && !leaving) return;
+    let transform;
+    try { transform = entering ? paintingTransform() : sessionStorage.getItem(zoomKey); } catch {}
+    if (!transform) return;
+    let geometry;
+    try { geometry = JSON.parse(transform); } catch { return; }
+    for (const [name, value] of Object.entries(geometry)) root.style.setProperty("--zoom-" + name, value);
+    root.dataset.zoom = entering ? "out" : "in";
+    transition.finished.finally(() => {
+      delete root.dataset.zoom;
+      for (const name in geometry) root.style.removeProperty("--zoom-" + name);
+    });
+  });
   // One clock for the pole, rotating trails and the painted Milky Way.
   const fullNight = 8500;
   let darkMs = root.dataset.scene === "night" ? fullNight : 0;
@@ -90,7 +132,20 @@
 
   document.addEventListener("DOMContentLoaded", () => {
     root.dataset.mode = root.dataset.scene;
+    const museum = document.body.classList.contains("museum");
+    if (museum) root.style.setProperty("--sky-state", "paused");
     initDaylight();
+    // Keep URL previews local to this visit, without writing a manual preference.
+    const links = document.querySelectorAll(".museum header a, .museum .exhibit, .museum .portal, .museum article footer a, .info [aria-labelledby=works] a");
+    function previewLinks(mode) {
+      for (const link of links) {
+        const url = new URL(link.href);
+        if (mode) url.searchParams.set("scene", mode);
+        else url.searchParams.delete("scene");
+        link.href = url.href;
+      }
+    }
+    if (override()) previewLinks(root.dataset.scene);
     const button = document.createElement("button");
     button.id = "scene-mode";
     button.type = "button";
@@ -98,6 +153,7 @@
     button.innerHTML = '<svg aria-hidden="true" viewBox="0 0 24 24" fill="currentColor"><path class="sun" d="M13 22h-2v-3h2v3Zm-6-3H5v-2h2v2Zm12 0h-2v-2h2v2Zm-4-2H9v-2h6v2Zm-6-2H7V9h2v6Zm8 0h-2V9h2v6ZM5 13H2v-2h3v2Zm17 0h-3v-2h3v2Zm-7-4H9V7h6v2ZM7 7H5V5h2v2Zm12 0h-2V5h2v2Zm-6-2h-2V2h2v3Z"/><path class="moon" d="M18 22H8v-2h10v2ZM8 20H6v-2h2v2Zm12 0h-2v-2h2v2ZM6 18H4v-2h2v2Zm16 0h-2v-4h-2v-2h2v-2h2v8ZM4 16H2V6h2v10Zm14 0h-6v-2h6v2Zm-6-2h-2v-2h2v2Zm-2-2H8V6h2v6ZM6 6H4V4h2v2Zm8-2h-2v2h-2V4H6V2h8v2Z"/></svg>';
     function show(mode) {
       root.dataset.mode = mode;
+      if (museum) root.dataset.scene = mode;
       button.title = mode === "night" ? "昼に切り替える" : "夜に切り替える";
       button.setAttribute("aria-label",button.title);
     }
@@ -106,6 +162,7 @@
       show(next);
       try { sessionStorage.setItem(key,next); } catch {}
       if (override()) {
+        previewLinks(null);
         const url = new URL(location.href);
         url.searchParams.delete("scene");
         try { history.replaceState(history.state,"",url); } catch {}
@@ -192,6 +249,19 @@
     }
   }
 
+  // Match the coarser Aseprite mountain layers without changing the home sky.
+  window.pixelatePainting = ctx => {
+    const tile = document.createElement("canvas");
+    tile.width = 160;
+    tile.height = 100;
+    const small = tile.getContext("2d");
+    small.imageSmoothingEnabled = false;
+    small.drawImage(ctx.canvas, 0, 0, 160, 100);
+    ctx.clearRect(0, 0, ctx.canvas.width, ctx.canvas.height);
+    ctx.imageSmoothingEnabled = false;
+    ctx.drawImage(tile, 0, 0, ctx.canvas.width, ctx.canvas.height);
+  };
+
   async function initDaylight() {
     const canvases = [...document.querySelectorAll(".daylight")];
     if (!canvases.length) return;
@@ -209,7 +279,7 @@
       const ctx = canvas.getContext("2d");
       const cafe = canvas.parentNode.matches(".cafe-scene");
       const desk = canvas.parentNode.matches(".desk");
-      const mobile = !desk && !cafe && innerWidth <= 850;
+      const mobile = !desk && !cafe && !canvas.closest(".landscape") && innerWidth <= 850;
       const { altitude, fraction } = solarPosition(phase, cafe);
       const light = Math.max(0, Math.min(1, (altitude + 8) / 29));
       const prelight = 0.33 * fade(0, fullNight, dawnMs);
@@ -266,6 +336,7 @@
         ctx.fillStyle = "rgba(235,106,63," + warmth * 0.16 + ")";
         ctx.fillRect(0, 0, w, h);
       }
+      if (canvas.closest(".landscape")) window.pixelatePainting(ctx);
     }
 
     function update(now) {

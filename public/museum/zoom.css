@@ -1,0 +1,72 @@
+@view-transition { navigation: auto; }
+
+@media (prefers-reduced-motion: no-preference) {
+  .scene, .landscape { view-transition-name: mountain; }
+  body:has(.scene) main { view-transition-name: profile; }
+  ::view-transition-group(mountain) {
+    animation-duration: 1.25s;
+    animation-timing-function: cubic-bezier(.62,0,.16,1);
+    z-index: 1;
+    image-rendering: pixelated;
+  }
+  ::view-transition-old(mountain), ::view-transition-new(mountain) {
+    height: 100%;
+    image-rendering: pixelated;
+  }
+  ::view-transition-group(profile) { z-index: 2; }
+  ::view-transition-new(profile) { animation-delay: .95s; animation-fill-mode: backwards; }
+}
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-group(*), ::view-transition-old(*), ::view-transition-new(*) {
+    animation: none !important;
+  }
+  ::view-transition-old(*) { display: none; }
+}
+@keyframes reveal-painting {
+  from { transform: var(--zoom-view); }
+  to { transform: var(--zoom-painting) scale(1); }
+}
+@keyframes reveal-wall {
+  from { transform: var(--zoom-wall); }
+  to { transform: translate(0,0) scale(1); }
+}
+@media (prefers-reduced-motion: no-preference) {
+  [data-zoom]::view-transition-group(mountain) {
+    transform-origin: 0 0;
+    width: var(--zoom-width);
+    height: var(--zoom-height);
+    animation-name: reveal-painting;
+  }
+  [data-zoom=out]::view-transition-old(mountain),
+  [data-zoom=in]::view-transition-new(mountain) { object-fit: contain; }
+  [data-zoom=out]::view-transition-new(root),
+  [data-zoom=in]::view-transition-old(root) {
+    transform-origin: 0 0;
+    animation: reveal-wall 1.25s cubic-bezier(.62,0,.16,1) both;
+    mix-blend-mode: normal;
+    image-rendering: pixelated;
+  }
+  [data-zoom=in]::view-transition-group(mountain),
+  [data-zoom=in]::view-transition-old(root) {
+    animation-direction: reverse;
+    animation-timing-function: cubic-bezier(.84,0,.38,1);
+  }
+  [data-zoom=in]::view-transition-new(root),
+  [data-zoom=out]::view-transition-old(root) { display: none; }
+}
+/* Fade the portrait crop before its side edges enter the viewport. */
+@keyframes leave-home { from { opacity: 1; } to { opacity: 0; } }
+@media (prefers-reduced-motion: no-preference) and (max-aspect-ratio: 1/1) {
+  [data-zoom=out]::view-transition-old(mountain),
+  [data-zoom=in]::view-transition-new(mountain) {
+    animation: leave-home .26s linear both;
+    mix-blend-mode: normal;
+    z-index: 1;
+  }
+  [data-zoom=in]::view-transition-new(mountain) {
+    animation-direction: reverse;
+    animation-delay: .99s;
+  }
+  [data-zoom=out]::view-transition-new(mountain),
+  [data-zoom=in]::view-transition-old(mountain) { animation: none; mix-blend-mode: normal; }
+}

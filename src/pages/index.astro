@@ -2,8 +2,12 @@
 import "../layout.css";
 import { Sky, Portraits } from "../Controls.jsx";
 import Listing from "../Listing.astro";
-import entries from "../entries.json";
+import { listWorks } from "../works";
 import { listPosts } from "../posts";
+const works = (await listWorks()).map(({ id, data }) => ({
+  ...data, href: "/works/" + id + "/",
+}));
+
 const posts = await listPosts();
 ---
 
@@ -22,7 +26,10 @@ const posts = await listPosts();
       type="font/woff2"
       crossorigin
     />
-  <link rel="stylesheet" href="/scene.css"/><script is:inline src="/scene.js"></script></head>
+    <link rel="stylesheet" href="/scene.css" />
+    <link rel="stylesheet" href="/museum/zoom.css" />
+    <script is:inline src="/scene.js"></script>
+  </head>
   <body>
     <Sky client:load />
     <main>
@@ -60,7 +67,7 @@ const posts = await listPosts();
       </div>
 
       <div class="info">
-        <Listing id="works" label="作品一覧" entries={entries.works} />
+        <Listing id="works" label="作品一覧" entries={works} />
         <Listing id="posts" label="記事一覧" entries={posts} />
         <footer>
           <a href="https://kawaharu.dev/">kawaharu.dev ↗</a>
@@ -69,4 +76,3 @@ const posts = await listPosts();
     </main>
   </body>
 </html>
-

@@ -16,4 +16,17 @@ const posts = defineCollection({
   }),
 });
 
-export const collections = { posts };
+const works = defineCollection({
+  loader: glob({ base: "./src/content/works", pattern: "*.md" }),
+  schema: z.object({
+    title: z.string().trim().min(1),
+    description: z.string().trim().min(1),
+    year: z.number().int(),
+    medium: z.string().trim().min(1),
+    cover: z.string().min(1),
+    icon: z.string().default("/paw.png"),
+    draft: z.boolean().default(false),
+  }),
+});
+
+export const collections = { posts, works };

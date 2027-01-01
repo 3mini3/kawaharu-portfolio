@@ -56,5 +56,17 @@ wrangler pages deploy dist --project-name kawaharu-dev --branch portfolio-previe
 
 - `src/content/posts/` に Markdown、`src/content.config.ts` に入力規則、`src/posts.ts` に公開判定と並び順があります。
 - `src/layouts/Cafe.astro` は記事・一覧・見本で共通です。`/reading/` は noindex のデザイン見本です。
-- `src/pages/index.astro` はホーム、`src/entries.json` は作品用です。記事用の JSON 更新は不要です。
+- `src/pages/index.astro` はホーム、`src/content/works/*.md` は作品用です。記事用の JSON 更新は不要です。
 - `public/scene.js` は空と昼夜の切り替え、`src/sky.js` と `public/reading/cafe.js` は各画面の再生を制御します。
+
+
+## 作品を展示する
+
+`src/content/works/kawaharu-dev.md` を参考に、新しい Markdown ファイルを追加します。
+ファイル名が個別ページの URL、本文が制作ノートになります。年は整数、cover は
+`public/` 以下の画像の URL（推奨 480×300）です。icon は省略可能です。
+`draft: true` で非公開にできます。ホームの風景を使う kawaharu-dev を先頭に、以降は年の降順、
+同年は ID 順で、壁面ごとに4作品、縦画面では1作品ずつ表示します。
+
+額・銘板・壁面の再生成はリポジトリ直下で
+`aseprite -b --script-param dir=. --script artwork/museum.lua` を実行します。

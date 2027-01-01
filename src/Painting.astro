@@ -1,0 +1,27 @@
+---
+import type { CollectionEntry } from "astro:content";
+interface Props { work: CollectionEntry<"works"> }
+const { work } = Astro.props;
+---
+<span class="frame">
+  {work.id === "kawaharu-dev" ?
+    <span class="landscape" aria-hidden="true">
+      <img src="/museum/sky.png" alt="" />
+      <canvas width="480" height="300"></canvas>
+      <img src="/museum/land.png" alt="" />
+      <canvas class="daylight" width="480" height="300"></canvas>
+    </span> :
+    <img class="landscape-cover" src={work.data.cover} alt="" />}
+</span>
+<script>
+  const stars = document.querySelector<HTMLCanvasElement>(".landscape canvas");
+  if (stars) {
+    const paint = () => {
+      const ctx = stars.getContext("2d")!;
+      (window as any).drawNightSky(ctx, 68, 114, 0);
+      (window as any).pixelatePainting(ctx);
+    };
+    paint();
+    document.addEventListener("sky-still", paint);
+  }
+</script>

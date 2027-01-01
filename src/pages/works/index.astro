@@ -1,0 +1,53 @@
+---
+import Museum from "../../layouts/Museum.astro";
+import Painting from "../../Painting.astro";
+import { listWorks } from "../../works";
+const works = await listWorks();
+const bays = Array.from({ length: Math.ceil(works.length / 4) }, (_, i) =>
+  Array.from({ length: 4 }, (_, j) => works[i * 4 + j])
+);
+---
+<Museum title="作品回廊">
+  <main class="gallery" aria-label="作品回廊">
+    {bays.map((bay, i) =>
+      <section class="bay" aria-label={`展示室 ${i+1}`}>
+        {bay.map(work => work ?
+          <a class="exhibit" id={work.id} href={`/works/${work.id}/`}>
+            <Painting work={work} />
+            <span class="plate"><span>{work.data.title}</span></span>
+          </a> :
+          <div class="relief" aria-hidden="true"></div>)}
+      </section>)}
+  </main>
+  <nav aria-label="回廊">
+    <button aria-label="前へ">←</button>
+    <output></output>
+    <button aria-label="次へ">→</button>
+  </nav>
+</Museum>
+<script>
+  const gallery = document.querySelector<HTMLElement>(".gallery")!;
+  const [prev, next] = document.querySelectorAll("nav button");
+  const counter = document.querySelector("output")!;
+  const page = () => Math.round(gallery.scrollLeft / gallery.clientWidth);
+  function update() {
+    const count = Math.round(gallery.scrollWidth / gallery.clientWidth);
+    const index = page();
+    prev.hidden = next.hidden = count <= 1;
+    prev.disabled = index === 0;
+    next.disabled = index >= count - 1;
+    counter.value = [index + 1, count].map(n => String(n).padStart(2, "0")).join(" / ");
+  }
+  function step(delta: number) {
+    gallery.scrollTo({ left: (page() + delta) * gallery.clientWidth });
+  }
+  prev.onclick = () => step(-1);
+  next.onclick = () => step(1);
+  document.addEventListener("keydown", e => {
+    if (e.key === "ArrowRight") step(1);
+    if (e.key === "ArrowLeft") step(-1);
+  });
+  gallery.addEventListener("scroll", update);
+  new ResizeObserver(update).observe(gallery);
+  update();
+</script>
