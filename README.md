@@ -38,16 +38,16 @@ draft: false
 
 ## ビルドと配信
 
-Node.js 24 を推奨します。初回は `npm ci`、開発中は `npm run dev`、静的生成は `npm run build`、生成結果の確認は `npm run preview` です。出力先の `dist/` は直接編集しません。
+Bun（`package.json` の `packageManager` で指定した 1.3.5 以降）と Node.js 24（Astro 6 の実行ランタイム）を推奨します。初回は `bun install --frozen-lockfile`、開発中は `bun run dev`、静的生成は `bun run build`、生成結果の確認は `bun run preview` です。出力先の `dist/` は直接編集しません。
 
 GitHub で原稿を更新した場合は、作業ツリーがクリーンなことを確認してから次を実行します。各段階が成功したときだけ次に進みます。
 
 ```powershell
 git switch portfolio-preview
 git pull --ff-only origin portfolio-preview
-npm ci
-npm run build
-wrangler pages deploy dist --project-name kawaharu-dev --branch portfolio-preview
+bun install --frozen-lockfile
+bun run build
+bunx wrangler pages deploy dist --project-name kawaharu-dev --branch portfolio-preview
 ```
 
 このコマンドはプレビュー専用です。既存の Hugo 本番サイトは別管理です。作品一覧・詳細やリンク集などが未移行のため、このビルドだけで本番を置き換えないでください。
