@@ -39,17 +39,20 @@
   .desk{--focus:.54}
   .b .desk img{object-position:calc(var(--focus) * 100%) bottom}
 }
-/* Inset two pixels from the display's lower left on each canvas. */
+/* Inset inside the laptop display's lower left, matching its pixel scale and tilt. */
 .cafe-scene .agent-note{
-  left:calc(420 / 480 * 100%);
-  bottom:calc(81 / 300 * 100%);
+  left:calc(419 / 480 * 100%);
+  bottom:calc(80 / 300 * 100%);
   --unit:min(100vw / 480,100vh / 300);
+  transform-origin:left bottom;
+  transform:skewY(8.2deg) skewX(-3.4deg);
 }
 .desk .agent-note{
-  /* Match the cover crop and bottom alignment of #small-steam. */
+  /* Match the cover crop and bottom alignment of #small-steam (front-facing, level). */
   --unit:max(100cqw / 320,100cqh / 88);
   left:calc(99 * var(--unit) + (100% - 320 * var(--unit)) * var(--focus));
   bottom:calc(22 * var(--unit));
+  transform:none;
 }
 .agent-note:not([hidden]){
   position:absolute;
@@ -57,16 +60,19 @@
   user-select:none;
   display:flex;
   align-items:center;
-  gap:.5em;
-  padding:.35em .45em;
+  gap:calc(1 * var(--unit));
+  max-width:calc(30 * var(--unit));
+  padding:calc(.85 * var(--unit)) calc(1.3 * var(--unit));
+  overflow:hidden;
   white-space:nowrap;
-  font:calc(4 * var(--unit))/1.25 dot,sans-serif;
+  font:calc(2 * var(--unit))/1 dot,sans-serif;
   color:#fff6df;
   background:color-mix(in oklab,#111a30,#382e39 var(--day-pct));
-  border:max(1px,.15em) solid var(--agent);
-  box-shadow:.2em .2em #080e2277;
+  border:max(1px,calc(.5 * var(--unit))) solid var(--agent);
+  box-shadow:calc(.75 * var(--unit)) calc(.75 * var(--unit)) #080e2288;
 }
-.agent-note svg{width:1.25em;height:1em;color:var(--agent);shape-rendering:crispEdges}
+.agent-note svg{width:calc(3.2 * var(--unit));height:calc(2.6 * var(--unit));flex:none;color:var(--agent);shape-rendering:crispEdges}
+.agent-note span{overflow:hidden;text-overflow:clip}
 body.b{background:var(--paper);color:var(--ink);--gold:var(--accent);font:400 17px/2.05 "Noto Serif JP",serif}
 .b h1,.b h2{font-family:"Noto Serif JP",serif;color:var(--heading);font-weight:600}
 .b nav,.b .lead,.b h2,.b footer{border-color:var(--rule)}
