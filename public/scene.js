@@ -38,67 +38,80 @@
     window.addEventListener("pageshow",e=>{if(e.persisted)show(initialScene())});
   });
 
-  // Keep the original 480 x 300 artwork intact. Separate the flat sky
-  // colour of each scanline from the three moving cloud layers once.
-  function splitSky(image) {
-    function layer() {
-      const c = document.createElement("canvas");
-      c.width = 480;
-      c.height = 300;
-      return c.getContext("2d");
+  // day-clouds.png: original gradient, six cumulus cells (240x120),
+  // then seven cirrus cells (240x40). Coordinates use the 480x300 artwork.
+  // Cell, centre, baseline, pixels per second, scale.
+  const clouds = [
+    [6,  26, 31, 4.15, 1], [7, 396, 24, 3.25, 1],
+    [8, 132, 54, 3.75, .86], [9,  48, 80, 2.65, .72],
+    [10,342, 69, 4.65, 1], [11,228,125, 1.32, .87],
+    [12,145,148, 1.03, .75],
+    [4, 279,183, .58, 1], [5, 78,165, .83, .85],
+    [0, 163,158, 1.45, .92], [1, 366,139, 1.92, .88],
+    [2,   4,112, 2.85, .71], [3, 461,101, 2.27, .79],
+  ];
+  function drawClouds(ctx, atlas, seconds, w, top, height) {
+    const scale = height / 300 * Math.min(1, Math.max(0.5, w / 400));
+    for (const [cell, cx, cy, speed, size] of clouds) {
+      const thin = cell >= 6;
+      const sy = thin ? 660 + Math.floor((cell-6)/2)*40 : 300 + Math.floor(cell/2)*120;
+      const sh = thin ? 40 : 120;
+      const width = Math.round(240 * size * scale);
+      // Wrap only when the entire sprite is outside the window.
+      const period = w + width;
+      const x = Math.round((cx * w / 480 + width / 2 + seconds * speed * scale) % period - width);
+      const y = top + Math.round(cy * height / 300 - (thin ? 15 : 90) * size * scale);
+      ctx.drawImage(atlas, cell%2 * 240, sy, 240, sh, x, y, width, Math.round(sh*size*scale));
     }
-    const sky = layer();
-    sky.drawImage(image, 0, 0);
-    const pixels = sky.getImageData(0, 0, 480, 300);
-    const colors = new Uint32Array(pixels.data.buffer);
-    const clouds = [3.6, 1.8, 0.75].map(speed => {
-      const ctx = layer();
-      const data = ctx.createImageData(480, 300);
-      return { speed, ctx, data, values: new Uint32Array(data.data.buffer) };
-    });
-    for (let y = 0; y < 300; y++) {
-      const row = colors.subarray(y * 480, (y + 1) * 480);
-      const counts = new Map();
-      let base, most = 0;
-      for (const color of row) {
-        const count = (counts.get(color) || 0) + 1;
-        counts.set(color, count);
-        if (count > most) { most = count; base = color; }
-      }
-      for (let x = 0; x < 480; x++) {
-        if (row[x] === base) continue;
-        const high = y < 55 || (y < 80 && x > 85 && x < 420);
-        const far = y >= 160 || (y >= 141 && x > 85 && x < 300);
-        clouds[high ? 0 : far ? 2 : 1].values[y * 480 + x] = row[x];
-        row[x] = base;
+  }
+
+  // Equinox, 35° N. Project hour angle into a south-facing panorama.
+  // Dawn and dusk extend beyond the horizon to include twilight.
+  function solarPosition(phase, cafe) {
+    const rad = Math.PI / 180;
+    const latitude = 35 * rad;
+    const stop = cafe ? -54 : 0; // morning light beside the desktop article
+    const hour = (phase <= 1 ? -100 + (100 + stop) * phase
+      : stop + (100 - stop) * (phase - 1)) * rad;
+    const altitude = Math.asin(Math.cos(latitude) * Math.cos(hour)) / rad;
+    const azimuth = Math.atan2(Math.sin(hour), Math.sin(latitude) * Math.cos(hour)) / rad;
+    return { altitude, fraction: 0.5 + azimuth / (cafe ? 194 : 208) };
+  }
+
+  // Small swallows alternate a few quick beats with a longer glide.
+  function drawBirds(ctx, seconds, w, desk, cafe) {
+    const unit = desk ? 2 : 1;
+    const cycle = (seconds + 3) % 26;
+    const lead = (w + 110 * unit) * cycle / 15 - 10 * unit;
+    if (lead > w + 95 * unit) return;
+    ctx.fillStyle = "#244262";
+    for (const [i, gap, offset] of [[0,0,0],[1,21,-9],[2,37,5],[3,64,-4]]) {
+      const t = seconds + i * 0.47;
+      const x = Math.round(lead - unit * (gap + 3 * Math.sin(t)));
+      const y = Math.round((desk ? 79 : cafe ? 36 : w < 300 ? 42 : 31) +
+        unit * (offset + 6 * Math.sin(t * 1.15) + 3 * Math.sin(t * 0.54)));
+      const beat = t % 2.4;
+      const tip = beat < 1 ? Math.round(2.5 * Math.cos(beat * Math.PI * 6)) : 2;
+      const dot = (dx, dy, n = 1) => ctx.fillRect(x + dx * unit, y + dy * unit, n * unit, unit);
+      dot(-1,0,3);
+      for (const side of [-1,1]) {
+        for (let j = 1; j <= (i === 0 ? 5 : 4); j++) {
+          dot(j * side, -Math.round(tip * j / 5 + Math.sin(j * Math.PI / 5)));
+        }
       }
     }
-    sky.putImageData(pixels, 0, 0);
-    const layers = clouds.map(({ speed, ctx, data }) => {
-      ctx.putImageData(data, 0, 0);
-      // Mirror the edge banks so they join without a vertical cut.
-      const tile = layer();
-      tile.canvas.width = 960;
-      tile.drawImage(ctx.canvas, 0, 0);
-      tile.translate(960, 0);
-      tile.scale(-1, 1);
-      tile.drawImage(ctx.canvas, 0, 0);
-      return { speed, tile: tile.canvas };
-    });
-    return { background: sky.canvas, layers };
   }
 
   async function initDaylight() {
     const canvases = [...document.querySelectorAll(".daylight")];
     if (!canvases.length) return;
     const image = new Image(), land = new Image();
-    image.src = "/day-sky.png";
+    image.src = "/day-clouds.png";
     land.src = "/day-land.png";
     await Promise.all([image.decode(), land.decode()]);
-    const { background, layers } = splitSky(image);
     const reduced = matchMedia("(prefers-reduced-motion: reduce)");
     const target = () => root.dataset.scene === "day" ? 1 : 0;
-    let progress = target(), seconds = 0, last = 0, frame;
+    let phase = target(), seconds = 0, last = 0, frame;
     const visible = new Set();
     function paint(canvas) {
       const w = canvas.width, h = canvas.height;
@@ -106,16 +119,15 @@
       const cafe = canvas.parentNode.matches(".cafe-scene");
       const desk = canvas.parentNode.matches(".desk");
       const mobile = !desk && !cafe && innerWidth <= 850;
-      const p = progress * progress * (3 - 2 * progress);
-      canvas.style.opacity = Math.min(1, p * 2.7);
-      if (!p) return;
+      const { altitude, fraction } = solarPosition(phase, cafe);
+      const light = Math.max(0, Math.min(1, (altitude + 8) / 29));
+      canvas.style.opacity = Math.min(1, light * 1.6);
+      if (!light) return;
       ctx.imageSmoothingEnabled = false;
       const height = desk ? 450 : 300;
       const top = desk ? -45 : cafe ? -42 : 0;
-      const width = mobile ? Math.max(w,480) : w;
-      const left = Math.round((w - width) * 0.69);
-      ctx.drawImage(background, left, top, width, height);
-      const warmth = Math.sin(Math.PI * p);
+      ctx.drawImage(image, 0, 0, 480, 300, 0, top, w, height);
+      const warmth = Math.sin(Math.PI * Math.min(1, (altitude + 10) / 38));
       if (warmth > 0) {
         const dusk = ctx.createLinearGradient(0, 0, 0, 210);
         dusk.addColorStop(0, "#49356d");
@@ -127,11 +139,10 @@
         ctx.globalAlpha = 1;
       }
 
-      // Keep the arc in the visible window beside the article.
-      const endX = cafe ? 0.125 : desk ? 0.36 : mobile ? 0.18 : 0.195;
-      const x = Math.round(w * (endX - (1 - p) * (cafe ? 0.075 : 0.15)));
-      const y = Math.round((desk ? 265 : cafe ? 180 : 230) -
-        (desk ? 194 : cafe ? 145 : mobile ? 191 : 182) * Math.sin(p * Math.PI / 2));
+      const x = Math.round(w * fraction);
+      const horizon = desk ? 265 : cafe ? 188 : 230;
+      const noon = desk ? 51 : cafe ? -20 : mobile ? 30 : 23;
+      const y = Math.round(horizon - (horizon - noon) * altitude / 55);
       const radius = desk ? 19 : mobile ? 10 : 12;
       const glow = ctx.createRadialGradient(x, y, radius, x, y, radius * 5);
       glow.addColorStop(0, "#fff7b7cc");
@@ -140,19 +151,17 @@
       ctx.fillStyle = glow;
       ctx.fillRect(0, 0, w, h);
       for (let r = radius + 2; r >= radius; r -= 2) {
-        ctx.fillStyle = r > radius ? "#ffea9280" : "rgb(255," + (253 - 38 * warmth) + "," + (224 - 90 * warmth) + ")";
+        ctx.fillStyle = r > radius ? "#ffea9280" : "rgb(255," + (253 - 8 * warmth) + "," + (224 - 55 * warmth) + ")";
         for (let i = -r; i <= r; i++) {
           const dx = Math.floor(Math.sqrt((r + 0.35) ** 2 - i * i));
           ctx.fillRect(x - dx, y + i, 2 * dx + 1, 1);
         }
       }
       // Let the rising or setting sun shine through the cloud banks.
-      ctx.globalAlpha = 1 - 0.78 * warmth;
-      for (const { speed, tile } of layers) {
-        const offset = Math.round(seconds * speed * width / 480) % (2 * width);
-        for (let start = left + offset - 2 * width; start < w; start += 2 * width)
-          if (start + 2 * width > 0) ctx.drawImage(tile, start, top, 2 * width, height);
-      }
+      ctx.globalAlpha = 1 - 0.85 * warmth;
+      drawClouds(ctx, image, seconds, w, top, height);
+      ctx.globalAlpha = light;
+      drawBirds(ctx, seconds, w, desk, cafe);
       ctx.globalAlpha = 1;
       const cropped = mobile && !document.body.classList.contains("clear");
       const landH = cropped ? 254 : height;
@@ -169,17 +178,22 @@
       const state = root.style.getPropertyValue("--sky-state");
       const moving = !document.hidden && (state ? state === "running" : !reduced.matches);
       const dt = last ? Math.min(100, now - last) : 0;
-      const delta = target() - progress;
-      if (!moving || reduced.matches || !visible.size) progress = target();
-      else progress += Math.sign(delta) * Math.min(Math.abs(delta), dt / 1900);
+      // Advance only east to west, even when clicked again mid-flight.
+      // Phase 0 = dawn, 1 = day, 2 = dusk. Reset only below the horizon.
+      if (!moving || reduced.matches || !visible.size) phase = target();
+      else if (phase !== target()) {
+        const duration = phase < 1 ? 2600 : 3000;
+        phase = Math.min(phase < 1 ? 1 : 2, phase + dt / duration);
+        if (phase === 2) phase = 0;
+      }
       if (moving) seconds += dt / 1000;
       for (const canvas of visible) paint(canvas);
       last = now;
-      if (moving && visible.size && (target() || progress))
+      if (moving && visible.size && (target() || phase))
         frame = requestAnimationFrame(tick);
     }
     function tick(now) {
-      if (now - last >= (progress === target() ? 50 : 16)) update(now);
+      if (now - last >= (phase === target() ? 50 : 16)) update(now);
       else frame = requestAnimationFrame(tick);
     }
     function sync() {
