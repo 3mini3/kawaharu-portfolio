@@ -1,0 +1,72 @@
+---
+interface Props {
+  id: "works" | "posts";
+  label: string;
+  entries: Array<{
+    title: string;
+    subtitle?: string;
+    version?: string;
+    icon: string;
+    href: string;
+    description: string;
+  }>;
+}
+const { id, label, entries } = Astro.props;
+const heading = id.toUpperCase();
+---
+
+{entries.length > 0 && (
+  <section aria-labelledby={id}>
+    <h2 id={id}>
+      <a
+        href={`https://kawaharu.dev/${id}/`}
+        aria-label={heading + " " + label}
+      >
+        {heading}
+      </a>
+    </h2>
+    {entries.map((item) => (
+      <a class="row" href={item.href}>
+        <img src={item.icon} alt="" />
+        <span>
+          {item.title}
+          {item.subtitle && (
+            <>
+              <br class="wrap" />
+              {" " + item.subtitle}
+            </>
+          )}
+          {item.version && <small>{item.version}</small>}
+          <em>{item.description}</em>
+        </span>
+      </a>
+    ))}
+  </section>
+)}
+<script>
+  const size = 3;
+  for (const section of document.querySelectorAll(".info section")) {
+    const rows = Array.from(
+      section.querySelectorAll<HTMLAnchorElement>(".row"),
+    );
+    if (rows.length <= size) continue;
+    let count = size;
+    rows.slice(size).forEach((row) => (row.hidden = true));
+    const more = document.createElement("button");
+    more.type = "button";
+    more.className = "more";
+    more.textContent = "もっと見る";
+    more.setAttribute(
+      "aria-label",
+      section.querySelector("h2")!.textContent + "をもっと見る",
+    );
+    more.onclick = () => {
+      const next = rows.slice(count, count + size);
+      next.forEach((row) => (row.hidden = false));
+      count += next.length;
+      next[0].focus({ preventScroll: true });
+      if (count === rows.length) more.remove();
+    };
+    section.append(more);
+  }
+</script>

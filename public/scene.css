@@ -1,0 +1,47 @@
+#scene-mode {
+  display:grid; place-items:center;
+  width:44px; height:44px; flex:none; padding:0; border:0;
+  background:transparent; color:#ffdc9a; cursor:pointer;
+}
+#scene-mode svg {width:24px;height:24px;shape-rendering:crispEdges;filter:none}
+#scene-mode:focus-visible {outline:2px solid currentColor;outline-offset:-4px}
+#scene-mode:hover {background:#87b2dd26;border-radius:8px}
+body:not(.b)>#scene-mode {position:fixed;top:12px;right:102px;z-index:4;filter:drop-shadow(0 2px 2px #06133288)}
+@media(max-width:850px){body:not(.b)>#scene-mode{top:5px;right:94px}}
+.b #scene-mode{margin-left:auto;margin-right:10px}
+[data-scene=night] #scene-mode .moon,[data-scene=day] #scene-mode .sun{display:none}
+[data-scene=day] #scene-mode {color:#163252}
+[data-scene=day] body:not(.b)>#scene-mode {color:#fff;filter:drop-shadow(0 2px 2px #0a2542)}
+[data-scene=day] .scene>img:first-child,[data-scene=day] .cafe-scene>img:first-child{content:url(day-sky.png);animation:drift 64s ease-in-out infinite alternate}
+[data-scene=day] .scene>img:last-child,[data-scene=day] .cafe-scene>img:nth-child(3){content:url(day-land.png)}
+[data-scene=day] .cafe-scene>img:nth-child(-n+3){top:-14%}
+[data-scene=day] .scene canvas,[data-scene=day] .cafe-scene canvas:first-of-type{display:none}
+[data-scene=day] .b .desk{background:url(day-land.png) center 60% / 100% 150%,url(day-sky.png) center 30% / 100% 150%}
+[data-scene=day] .scene{background:#d7ebed}
+[data-scene=day] .scene:after{background:none}
+[data-scene=day] .info{background:#fffaf0f5;color:#23374b;border-color:#c6d6de}
+[data-scene=day] .info h2,[data-scene=day] .info a:hover,[data-scene=day] .info .more,[data-scene=day] .info a:focus-visible{color:#8c4522}
+[data-scene=day] .info h2:before,[data-scene=day] .info h2:after{background:repeating-linear-gradient(90deg,#6487a8aa 0 3px,transparent 3px 8px)}
+[data-scene=day] .info :is(em,small,footer),[data-scene=day] .row:after{color:#40566b}
+[data-scene=day] .row+.row{border-color:#32435830}
+[data-scene=day] .row:hover span{color:#914319}
+[data-scene=day] .info .row img{filter:drop-shadow(0 2px 2px #304b6122)}
+[data-scene=day] .profile,[data-scene=day] .profile .handle{color:#132e50;text-shadow:0 1px 3px #ffffffcd,0 0 13px #fff}
+[data-scene=day] .profile h1{color:white;text-shadow:2px 3px #214673,0 0 9px #13396399}
+[data-scene=day] .profile a:hover{color:#6e381b}
+[data-scene=day] .profile nav svg{filter:none}
+[data-scene=day] .profile nav a,[data-scene=day] .profile .handle{background:none;text-shadow:0 1px 2px #e8f6ff99;color:#082342;font-weight:bold}
+[data-scene=day] .scene>img:first-child{animation-play-state:var(--sky-state,running)}
+[data-scene=day] .cafe-scene>img:first-child{animation-play-state:var(--sky-state,running)}
+@keyframes drift{from{transform:scaleX(1.06) translateX(-2.7%)}to{transform:scaleX(1.06) translateX(2.7%)}}
+
+
+@media(max-width:850px){
+ [data-scene=day] body:not(.clear) .scene img:last-child{height:calc(var(--profile)*1.22);object-position:86% center}
+}
+@media(min-width:901px){[data-scene=day] #motion{background:#183255b3;border-radius:50%}}
+
+@media(max-width:370px){.b nav{width:94%}.b nav .brand{gap:5px;font-size:12px}.b #scene-mode{margin-right:3px}.b nav a:last-child{white-space:nowrap;font-size:13px}}
+
+.controls button svg, #motion svg {width:24px;height:24px;display:block;shape-rendering:crispEdges}
+#motion:not([hidden]){display:grid;place-items:center;padding:0}
