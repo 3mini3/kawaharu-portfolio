@@ -39,3 +39,14 @@ body:not(.b)>#scene-mode {position:fixed;top:12px;right:102px;z-index:4;filter:d
 
 .controls button svg, #motion svg {width:24px;height:24px;display:block;shape-rendering:crispEdges}
 #motion:not([hidden]){display:grid;place-items:center;padding:0}
+
+/* The left quarter of each painting contains just the sky gradient. */
+.scene::before,.cafe-scene::before {
+  content:"";position:absolute;inset:0;image-rendering:pixelated;
+  background:url(/sky.png) left top / 400% 100%;
+}
+.cafe-scene::before {background-image:url(/reading/seated-sky.png)}
+.scene > img:first-child,.cafe-scene > img:first-child {opacity:var(--galaxy,1)}
+@media(max-width:850px){
+  body:not(.clear) .scene::before {height:calc(var(--profile)*1.44)}
+}

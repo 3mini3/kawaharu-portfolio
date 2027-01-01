@@ -9,6 +9,85 @@
     catch { return "night"; }
   }
   root.dataset.scene = initialScene();
+  // One clock for the pole, rotating trails and the painted Milky Way.
+  const fullNight = 8500;
+  let darkMs = root.dataset.scene === "night" ? fullNight : 0;
+  function fade(start, end) {
+    const t = Math.min(1, Math.max(0, (darkMs - start) / (end - start)));
+    return t * t * (3 - 2 * t);
+  }
+  const tau = 2 * Math.PI;
+  let seed = 9024;
+  function random() {
+    seed = (seed * 16807) % 2147483647;
+    return seed / 2147483647;
+  }
+  const stars = Array.from({ length: 2600 }, () => ({
+    r: Math.sqrt(random()) * 0.92,
+    a: tau * random(),
+    light: random() ** 4,
+    arc: 0.12 + random() * 0.68,
+  }));
+
+  const empty = new WeakSet();
+  window.drawNightSky = (ctx, cx, cy, phase) => {
+    const {width: w, height: h} = ctx.canvas;
+    const pole = fade(450, 1500);
+    if (!pole && empty.has(ctx)) return;
+    ctx.clearRect(0, 0, w, h);
+    if (!pole) {
+      empty.add(ctx);
+      return;
+    }
+    empty.delete(ctx);
+    ctx.globalAlpha = pole;
+    const glow = ctx.createRadialGradient(cx, cy, 0, cx, cy, 14);
+    glow.addColorStop(0, "#bbf3ff99");
+    glow.addColorStop(1, "#88bcff00");
+    ctx.fillStyle = glow;
+    ctx.fillRect(cx - 14, cy - 14, 28, 28);
+    ctx.fillStyle = "#d3efff";
+    for (const star of stars) {
+      if (darkMs <= 1800) break;
+      const delay = 1800 + (1 - star.light) * 1450;
+      const strength = fade(delay, delay + 1250);
+      if (!strength) continue;
+      const r = star.r * Math.max(w, h) * (0.7 + 0.3 * star.r),
+        a = star.a - phase;
+      const len = star.light < 0.04 ? 0 : star.arc * (0.07 + 0.93 * star.light),
+        steps = Math.ceil(r * len * 1.3);
+      const x0 = cx + r * Math.cos(a),
+        y0 = cy + r * Math.sin(a);
+      if (x0 < -steps || x0 > w + steps || y0 < -steps || y0 > h + steps)
+        continue;
+      let px = -1,
+        py = -1;
+      for (let i = 0; i <= steps; i++) {
+        const f = steps ? i / steps : 0;
+        const x = Math.round(cx + r * Math.cos(a + f * len)),
+          y = Math.round(cy + r * Math.sin(a + f * len));
+        if (x === px && y === py) continue;
+        px = x;
+        py = y;
+        ctx.globalAlpha =
+          strength * (i === 0
+            ? 0.32 + 0.66 * star.light
+            : (0.08 + 0.55 * star.light) * (1 - f) ** 1.3);
+        ctx.fillRect(x, y, 1, 1);
+      }
+    }
+    ctx.fillStyle = "#fff9d9";
+    for (let i = -5; i <= 5; i++) {
+      ctx.globalAlpha = pole / (1 + Math.abs(i) * 0.75);
+      ctx.fillRect(cx + i, cy, 1, 1);
+      ctx.fillRect(cx, cy + i, 1, 1);
+    }
+    ctx.globalAlpha = pole;
+    ctx.fillRect(cx - 1, cy, 3, 1);
+    ctx.fillRect(cx, cy - 1, 1, 3);
+    ctx.globalAlpha = 1;
+  };
+
   document.addEventListener("DOMContentLoaded", () => {
     initDaylight();
     const button = document.createElement("button");
@@ -186,10 +265,24 @@
         phase = Math.min(phase < 1 ? 1 : 2, phase + dt / duration);
         if (phase === 2) phase = 0;
       }
+      const previous = darkMs;
+      if (!moving || reduced.matches || !visible.size) {
+        darkMs = target() ? 0 : fullNight;
+      } else if (phase === 0 && !target()) {
+        darkMs = Math.min(fullNight, darkMs + dt);
+      } else {
+        // At dawn the faintest details disappear first.
+        darkMs = Math.max(0, darkMs - dt * fullNight / 560);
+      }
+      const galaxy = fade(3100, fullNight);
+      if (previous !== darkMs || !last) {
+        document.body.style.setProperty("--galaxy", galaxy);
+        if (!moving || reduced.matches) document.dispatchEvent(new Event("sky-still"));
+      }
       if (moving) seconds += dt / 1000;
       for (const canvas of visible) paint(canvas);
       last = now;
-      if (moving && visible.size && (target() || phase))
+      if (moving && visible.size && (target() || phase || darkMs < fullNight))
         frame = requestAnimationFrame(tick);
     }
     function tick(now) {
