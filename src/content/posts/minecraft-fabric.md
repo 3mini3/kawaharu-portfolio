@@ -16,7 +16,7 @@ draft: false
 ### 必要ファイルのダウンロード
 以下のリンクから必要となる
 ### MOD用のディレクトリを新規に作成
-- C:\Users\<Windowsのユーザー名>\AppData\Roamingにある.minecraftフォルダを名前を変えてコピー（例：.minecraft_fabric_1.21.8)
+- C:\Users\\<Windowsのユーザー名>\AppData\Roamingにある.minecraftフォルダを名前を変えてコピー（例：.minecraft_fabric_1.21.8)
 ### Modローダー「Fabric」の導入
 - [Fabric Installer-1.1.0.exe]を起動し、以下の設定をしてインストールする。
  - 「バージョン」：いまから入れようとしているバージョン
@@ -34,9 +34,9 @@ draft: false
 
 ### シェーダーの導入とMinecraftの起動
 - 任意のシェーダーパック（.zip形式）をダウンロード
-- ダウンロードしたものを「C:\Users\<Windowsのユーザー名>\AppData\Roaming\.minecraft_fabric_1.21.8\shaderpacks」フォルダに入れる。
+- ダウンロードしたものを「C:\Users\\<Windowsのユーザー名>\AppData\Roaming\\.minecraft_fabric_1.21.8\shaderpacks」フォルダに入れる。
 - [Minecraft Lancher]を起動する。
-- 「Iris & Sodium for 」という起動構成ができているので、それを起動。
+- 「Iris & Sodium for \<version>」という起動構成ができているので、それを起動。
 - Minecraftが正常についたら導入成功。
 - Minecraftホーム画面の「設定>ビデオ設定>シェーダーパック」を開く
 - 表示されているシェーダーを選択して、設定を適用して見た目が変わったら導入成功
