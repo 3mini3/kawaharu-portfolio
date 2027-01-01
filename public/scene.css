@@ -50,3 +50,16 @@ body:not(.b)>#scene-mode {position:fixed;top:12px;right:102px;z-index:4;filter:d
 @media(max-width:850px){
   body:not(.clear) .scene::before {height:calc(var(--profile)*1.44)}
 }
+@media (prefers-reduced-motion: no-preference) {
+  body.b,
+  .cafe-scene::after {
+    transition: background-color 0.8s ease, color 0.8s ease, border-color 0.8s ease;
+  }
+  .profile,
+  .profile h1,
+  .profile .handle,
+  .profile nav a,
+  #scene-mode {
+    transition: color 0.35s ease, text-shadow 0.35s ease;
+  }
+}
