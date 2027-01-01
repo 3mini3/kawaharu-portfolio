@@ -6,24 +6,41 @@ export function createSky(canvas, profile) {
     h,
     cx,
     cy,
-    phase = 0,
+    phase = typeof window.__kawaharuSkyPhase === "number" ? window.__kawaharuSkyPhase : 0,
     last = 0,
     request = 0,
     playing = false,
     destroyed = false;
-  function resize() {
-    if (destroyed || !canvas.isConnected) return;
-    const scale = Math.max(1.6, innerHeight / 300, innerWidth / 540);
-    w = canvas.width = Math.round(innerWidth / scale);
-    h = canvas.height = Math.round(innerHeight / scale);
-
-    const mobile = innerWidth <= 850;
-    const x = mobile ? 0.5 : ((innerWidth - 640) * 0.255) / innerWidth;
+  function measure() {
+    if (typeof window.measureHomeSky === "function") {
+      return window.measureHomeSky(canvas, profile);
+    }
+    const vw = canvas.clientWidth || innerWidth;
+    const vh = canvas.clientHeight || innerHeight;
+    const scale = Math.max(1.6, vh / 300, vw / 540);
+    const nextW = Math.max(1, Math.round(vw / scale));
+    const nextH = Math.max(1, Math.round(vh / scale));
+    const mobile = matchMedia("(max-width: 850px)").matches;
+    const x = mobile ? 0.5 : ((vw - 640) * 0.255) / vw;
     const profileHeight = profile ? profile.offsetHeight : 0;
     // Leave the pole visible above the profile name on narrow screens.
-    const y = mobile ? (0.215 * profileHeight) / innerHeight : 1 - phi;
-    cx = Math.floor(w * x);
-    cy = Math.floor(h * y);
+    const y = mobile ? (0.215 * profileHeight) / vh : 1 - phi;
+    return {
+      w: nextW,
+      h: nextH,
+      cx: Math.floor(nextW * x),
+      cy: Math.floor(nextH * y),
+    };
+  }
+  function resize() {
+    if (destroyed || !canvas.isConnected) return;
+    const next = measure();
+    w = next.w;
+    h = next.h;
+    cx = next.cx;
+    cy = next.cy;
+    if (canvas.width !== w) canvas.width = w;
+    if (canvas.height !== h) canvas.height = h;
     draw();
   }
   function draw() {
@@ -36,8 +53,10 @@ export function createSky(canvas, profile) {
       return;
     }
     if (now - last >= 50) {
-      if (last)
+      if (last) {
         phase = (phase + (Math.min(100, now - last) * tau) / 96000) % tau;
+        window.__kawaharuSkyPhase = phase;
+      }
       draw();
       last = now;
     }
@@ -52,6 +71,11 @@ export function createSky(canvas, profile) {
     request = 0;
     if (on) request = requestAnimationFrame(tick);
   }
+  const ro = typeof ResizeObserver === "function" ? new ResizeObserver(resize) : null;
+  if (ro) {
+    ro.observe(canvas);
+    if (profile) ro.observe(profile);
+  }
   document.addEventListener("sky-still", draw);
   resize();
   window.addEventListener("resize", resize);
@@ -62,6 +86,7 @@ export function createSky(canvas, profile) {
       playing = false;
       cancelAnimationFrame(request);
       request = 0;
+      if (ro) ro.disconnect();
       document.removeEventListener("sky-still", draw);
       window.removeEventListener("resize", resize);
     },

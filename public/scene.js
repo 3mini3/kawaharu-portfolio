@@ -127,6 +127,10 @@
     return t * t * (3 - 2 * t);
   }
   const tau = 2 * Math.PI;
+  const phi = (Math.sqrt(5) - 1) / 2;
+  if (typeof window.__kawaharuSkyPhase !== "number") {
+    window.__kawaharuSkyPhase = 0;
+  }
   let seed = 9024;
   function random() {
     seed = (seed * 16807) % 2147483647;
@@ -167,12 +171,15 @@
     const { width: w, height: h } = canvas;
     const inset = canvas.classList.contains("desk-stars");
     const painting = Boolean(canvas.parentElement && canvas.parentElement.matches(".landscape"));
-    const mobile = Boolean(canvas.parentElement && canvas.parentElement.matches(".scene")) && innerWidth <= 850;
+    const mobile = Boolean(canvas.parentElement && canvas.parentElement.matches(".scene")) && matchMedia("(max-width: 850px)").matches;
     // Keep clear of the controls, the window frame and the books on the desk.
+    // Match the museum painting's moon position and radius to the home desktop sky
+    // so zoom in/out transitions align without jumping or double-rendering.
     const deskX = innerWidth > 620 ? 0.47 : 0.65;
-    const x = Math.round(w * (inset ? deskX : painting ? 0.79 : mobile ? 0.82 : 0.88));
-    const y = mobile ? poleY : Math.round(h * (inset || painting ? 0.21 : Math.max(0.21, 80 / innerHeight)));
-    const radius = inset || painting ? 15 : Math.min(11, Math.round(Math.min(w, h) * 0.05));
+    const viewH = canvas.clientHeight || innerHeight;
+    const x = Math.round(w * (inset ? deskX : mobile ? 0.82 : 0.88));
+    const y = mobile ? poleY : Math.round(h * (inset || painting ? 0.21 : Math.max(0.21, 80 / viewH)));
+    const radius = inset ? 15 : Math.min(11, Math.round(Math.min(w, h) * 0.05));
     ctx.save();
     ctx.translate(x, y);
     // The narrow café window stretches its star field horizontally on tablets.
@@ -288,12 +295,44 @@
     ctx.drawImage(tile, 0, 0, ctx.canvas.width, ctx.canvas.height);
   };
 
+  // Shared layout calculation for the home night-sky canvas so synchronous
+  // pre-snapshot painting in astro:after-swap matches React Sky hydration 1:1.
+  window.measureHomeSky = (canvas, profile) => {
+    const vw = canvas.clientWidth || innerWidth;
+    const vh = canvas.clientHeight || innerHeight;
+    const scale = Math.max(1.6, vh / 300, vw / 540);
+    const w = Math.max(1, Math.round(vw / scale));
+    const h = Math.max(1, Math.round(vh / scale));
+    const mobile = matchMedia("(max-width: 850px)").matches;
+    const x = mobile ? 0.5 : ((vw - 640) * 0.255) / vw;
+    const profileHeight = profile ? profile.offsetHeight : 0;
+    const y = mobile ? (0.215 * profileHeight) / vh : 1 - phi;
+    return {
+      w,
+      h,
+      cx: Math.floor(w * x),
+      cy: Math.floor(h * y),
+    };
+  };
+
+  function paintHomeSky() {
+    const canvas = document.querySelector(".scene canvas:not(.daylight)");
+    if (!canvas || !canvas.isConnected) return;
+    const ctx = canvas.getContext("2d");
+    if (!ctx) return;
+    const { w, h, cx, cy } = window.measureHomeSky(canvas, document.querySelector(".profile"));
+    if (canvas.width !== w) canvas.width = w;
+    if (canvas.height !== h) canvas.height = h;
+    window.drawNightSky(ctx, cx, cy, window.__kawaharuSkyPhase || 0);
+  }
+
   function paintLandscapeStars() {
+    const phase = window.__kawaharuSkyPhase || 0;
     for (const starsCanvas of document.querySelectorAll(".landscape canvas:not(.daylight)")) {
       if (!starsCanvas.isConnected) continue;
       const ctx = starsCanvas.getContext("2d");
       if (!ctx) continue;
-      window.drawNightSky(ctx, 68, 114, 0);
+      window.drawNightSky(ctx, 68, 114, phase);
       window.pixelatePainting(ctx);
     }
   }
@@ -894,6 +933,7 @@
     mountPageUI();
     ensureDaylight().attach(pendingSnap);
     pendingSnap = false;
+    paintHomeSky();
     paintLandscapeStars();
 
     if (pendingZoom) {
@@ -933,6 +973,7 @@
   function initInitialPage() {
     mountPageUI();
     ensureDaylight().attach(true);
+    paintHomeSky();
     paintLandscapeStars();
   }
 

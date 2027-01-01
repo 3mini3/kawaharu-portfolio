@@ -57,18 +57,19 @@
   [data-zoom=in]::view-transition-new(root),
   [data-zoom=out]::view-transition-old(root) { display: none; }
 }
-/* Fade the portrait crop before its side edges enter the viewport. */
+/* Crossfade the live home sky at the full-viewport end of the zoom so the
+   painting stays crisp and unified without double moons or aspect-ratio edges. */
 @keyframes leave-home { from { opacity: 1; } to { opacity: 0; } }
-@media (prefers-reduced-motion: no-preference) and (max-aspect-ratio: 1/1) {
+@media (prefers-reduced-motion: no-preference) {
   [data-zoom=out]::view-transition-old(mountain),
   [data-zoom=in]::view-transition-new(mountain) {
-    animation: leave-home .26s linear both;
+    animation: leave-home .28s linear both;
     mix-blend-mode: normal;
     z-index: 1;
   }
   [data-zoom=in]::view-transition-new(mountain) {
     animation-direction: reverse;
-    animation-delay: .99s;
+    animation-delay: .97s;
   }
   [data-zoom=out]::view-transition-new(mountain),
   [data-zoom=in]::view-transition-old(mountain) { animation: none; mix-blend-mode: normal; }
