@@ -38,7 +38,7 @@
 #motion{position:fixed;top:12px;right:14px;z-index:3;width:44px;height:44px;border:0;background:transparent;color:#f5f6ff;cursor:pointer;filter:drop-shadow(0 1px 3px #091229)}
 #motion:hover{color:#ffdc9a}
 #motion:focus-visible{outline:2px solid currentColor}
-.desk{position:relative}
+.desk{position:relative;background:none}
 #small-steam{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:70% bottom;image-rendering:pixelated;pointer-events:none}
 @media(max-width:900px){#motion{position:absolute;top:0;right:0;background:#1a243a99;border-radius:0 0 0 8px}}
 @media(max-width:620px){#small-steam{object-position:86% bottom}}

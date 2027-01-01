@@ -7,21 +7,5 @@
       "description": "画面に重ねて使うメモアプリ。",
       "version": "v1"
     }
-  ],
-  "posts": [
-    {
-      "href": "https://kawaharu.dev/posts/%E6%A7%8B%E9%80%A0%E5%8C%96%E3%81%95%E3%82%8C%E3%81%9F%E5%85%88%E5%BB%B6%E3%81%B0%E3%81%97%E7%90%86%E8%AB%96%E7%BF%BB%E8%A8%B3%E3%81%A8%E6%84%9F%E6%83%B3/",
-      "icon": "/book.svg",
-      "title": "「構造化された先延ばし理論」",
-      "description": "先延ばしで仕事が進む？ ジョン・ペリーの随筆を読んで。",
-      "subtitle": "翻訳と感想"
-    },
-    {
-      "href": "https://kawaharu.dev/posts/minecraft1.21.8fabric%E3%81%AE%E5%B0%8E%E5%85%A5%E3%81%AB%E3%81%A4%E3%81%84%E3%81%A6/",
-      "icon": "/block.svg",
-      "title": "Minecraft 1.21.8",
-      "description": "FabricでModを使うまでの手順。",
-      "subtitle": "Modの導入（Fabric編）"
-    }
   ]
 }

@@ -19,7 +19,7 @@ const heading = id.toUpperCase();
   <section aria-labelledby={id}>
     <h2 id={id}>
       <a
-        href={`https://kawaharu.dev/${id}/`}
+        href={id === "posts" ? "/posts/" : "https://kawaharu.dev/works/"}
         aria-label={heading + " " + label}
       >
         {heading}

@@ -3,6 +3,8 @@ import "../layout.css";
 import { Sky, Portraits } from "../Controls.jsx";
 import Listing from "../Listing.astro";
 import entries from "../entries.json";
+import { listPosts } from "../posts";
+const posts = await listPosts();
 ---
 
 <!doctype html>
@@ -11,6 +13,7 @@ import entries from "../entries.json";
     <meta charset="utf-8" />
     <link rel="icon" type="image/png" href="/paw.png" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <link rel="alternate" type="application/rss+xml" href="/posts/index.xml" title="kawaharu.dev" />
     <title>かわはる · 星巡り | kawaharu.dev</title>
     <link
       rel="preload"
@@ -58,7 +61,7 @@ import entries from "../entries.json";
 
       <div class="info">
         <Listing id="works" label="作品一覧" entries={entries.works} />
-        <Listing id="posts" label="記事一覧" entries={entries.posts} />
+        <Listing id="posts" label="記事一覧" entries={posts} />
         <footer>
           <a href="https://kawaharu.dev/">kawaharu.dev ↗</a>
         </footer>
