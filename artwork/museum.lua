@@ -125,3 +125,44 @@ for _,name in ipairs({"sky","land"}) do
  end end
  save(name)
 end
+
+-- A single protective pane in front of the whole wall. Group the reflections
+-- in pairs like the mullions of a clerestory, on the same two-pixel grid.
+local function glass(mobile)
+ local w=mobile and 160 or 480
+ start(w,300)
+ local function tint(x,y,width,height,k,alpha)
+  local c=app.pixelColor.rgba(k>>16,(k>>8)&255,k&255,alpha)
+  for j=y,y+height-1 do for i=max(x,0),min(x+width-1,w-1) do
+   im:drawPixel(i,j,c)
+  end end
+ end
+ local bands=mobile and {{56,8},{68,28},{148,4},{160,14},{228,42}}
+                    or {{46,12},{68,34},{198,48},{252,8},{394,20},{424,64},{556,12}}
+ for y=0,298,2 do
+  local shift=2*floor(y*(mobile and .18 or .28))
+  tint(0,y,w,2,0x80d4df,12)
+  for _,band in ipairs(bands) do
+   local x=band[1]-shift
+   local a=12+floor(30*(1-y/300)^2)
+   tint(x,y,band[2],2,0xe4faff,a)
+   tint(x,y,2,2,0xf6ffff,a+14)
+   tint(x+band[2],y,2,2,0x5aa1b8,12)
+  end
+ end
+ -- Laminated edges and small brushed steel stand-offs.
+ for _,x in ipairs({0,w-4}) do
+  tint(x,0,2,300,0x508e98,132)
+  tint(x+2,0,2,300,0xe5ffff,184)
+ end
+ tint(0,0,w,2,0xe5ffff,166)
+ tint(0,298,w,2,0x347084,128)
+ for _,x in ipairs({8,w-12}) do for _,y in ipairs({10,286}) do
+  tint(x,y+1,5,5,0x113348,102)
+  tint(x,y,4,4,0x64919d,215)
+  tint(x,y,3,3,0xbdd6dc,236)
+  tint(x,y,2,1,0xffffff,245)
+ end end
+ save(mobile and "glass-portrait" or "glass")
+end
+glass(false);glass(true)
