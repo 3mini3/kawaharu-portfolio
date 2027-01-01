@@ -128,7 +128,7 @@ end
 
 -- A single protective pane in front of the whole wall. Group the reflections
 -- in pairs like the mullions of a clerestory, on the same two-pixel grid.
-local function glass(mobile)
+local function glass(mobile,night)
  local w=mobile and 160 or 480
  start(w,300)
  local function tint(x,y,width,height,k,alpha)
@@ -137,17 +137,28 @@ local function glass(mobile)
    im:drawPixel(i,j,c)
   end end
  end
- local bands=mobile and {{56,8},{68,28},{148,4},{160,14},{228,42}}
-                    or {{46,12},{68,34},{198,48},{252,8},{394,20},{424,64},{556,12}}
- for y=0,298,2 do
-  local shift=2*floor(y*(mobile and .18 or .28))
-  tint(0,y,w,2,0x80d4df,12)
-  for _,band in ipairs(bands) do
-   local x=band[1]-shift
-   local a=12+floor(30*(1-y/300)^2)
-   tint(x,y,band[2],2,0xe4faff,a)
-   tint(x,y,2,2,0xf6ffff,a+14)
-   tint(x+band[2],y,2,2,0x5aa1b8,12)
+ if night then
+  -- No daylight or tint across the artwork. Only the recessed lamps
+  -- catch the top of the pane, fading to clear above the picture rail.
+  for _,cx in ipairs(mobile and {80} or {153,327}) do
+   for y=6,28,2 do
+    local r=10+y//2
+    tint(cx-r,y,2*r,2,0xffe5ba,floor(30*((30-y)/24)^2))
+   end
+  end
+ else
+  local bands=mobile and {{56,8},{68,28},{148,4},{160,14},{228,42}}
+                     or {{46,12},{68,34},{198,48},{252,8},{394,20},{424,64},{556,12}}
+  for y=0,298,2 do
+   local shift=2*floor(y*(mobile and .18 or .28))
+   tint(0,y,w,2,0x80d4df,12)
+   for _,band in ipairs(bands) do
+    local x=band[1]-shift
+    local a=12+floor(30*(1-y/300)^2)
+    tint(x,y,band[2],2,0xe4faff,a)
+    tint(x,y,2,2,0xf6ffff,a+14)
+    tint(x+band[2],y,2,2,0x5aa1b8,12)
+   end
   end
  end
  -- Laminated edges and small brushed steel stand-offs.
@@ -163,6 +174,8 @@ local function glass(mobile)
   tint(x,y,3,3,0xbdd6dc,236)
   tint(x,y,2,1,0xffffff,245)
  end end
- save(mobile and "glass-portrait" or "glass")
+ save((mobile and "glass-portrait" or "glass")..(night and "-night" or ""))
 end
-glass(false);glass(true)
+for _,night in ipairs({false,true}) do
+ glass(false,night);glass(true,night)
+end

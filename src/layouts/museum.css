@@ -162,7 +162,11 @@ article footer { display: flex; justify-content: space-evenly; flex-wrap: wrap; 
   background: url(/museum/glass.png) center / 100% 100%;
   image-rendering: pixelated;
 }
-[data-scene=night] .museum::after { opacity: .72; }
+[data-scene=night] .museum::after {
+  background-image: url(/museum/glass-night.png);
+  opacity: .42;
+}
 @media (max-aspect-ratio: 1/1), (max-width: 680px) {
   .museum::after { background-image: url(/museum/glass-portrait.png); }
+  [data-scene=night] .museum::after { background-image: url(/museum/glass-portrait-night.png); }
 }
