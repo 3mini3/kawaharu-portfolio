@@ -1,0 +1,166 @@
+backend:
+  name: github
+  repo: 3mini3/kawaharu-portfolio
+  branch: portfolio-preview
+  base_url: https://portfolio-preview.kawaharu-dev.pages.dev
+  auth_endpoint: api/auth
+
+locale: ja
+site_url: https://portfolio-preview.kawaharu-dev.pages.dev
+display_url: https://portfolio-preview.kawaharu-dev.pages.dev
+logo_url: /paw.png
+
+media_folder: public/uploads
+public_folder: /uploads
+
+slug:
+  encoding: ascii
+  clean_accents: true
+  sanitize_replacement: "-"
+
+output:
+  omit_empty_optional_fields: true
+
+collections:
+  - name: posts
+    label: ブログ記事（POSTS）
+    label_singular: ブログ記事
+    folder: src/content/posts
+    create: true
+    delete: true
+    extension: md
+    format: frontmatter
+    slug: "{{slug}}"
+    summary: "{{date}} — {{title}}"
+    media_folder: /public/posts
+    public_folder: /posts
+    sortable_fields:
+      - date
+      - title
+      - category
+      - draft
+    fields:
+      - label: タイトル
+        name: title
+        widget: string
+        required: true
+        hint: "記事ページのメインタイトル（必須）"
+      - label: 公開日
+        name: date
+        widget: datetime
+        date_format: "YYYY-MM-DD"
+        time_format: false
+        format: "YYYY-MM-DD"
+        required: true
+        hint: "YYYY-MM-DD 形式。ホーム・記事一覧・RSS に新しい順で表示されます。"
+      - label: 概要
+        name: description
+        widget: text
+        required: true
+        hint: "ホーム・記事一覧・RSS に表示される短い説明文（必須）"
+      - label: カテゴリ
+        name: category
+        widget: string
+        default: "ブログ"
+        required: false
+        hint: "例: ブログ / 読書記録 / ゲーム / 技術（省略時は「ブログ」）"
+      - label: アイコン
+        name: icon
+        widget: string
+        default: "/book.svg"
+        required: false
+        hint: "一覧・ホームに表示するアイコンのパス（例: /book.svg, /block.svg, /memo.svg）"
+      - label: ホーム用タイトル（短縮）
+        name: cardTitle
+        widget: string
+        required: false
+        hint: "省略時は通常タイトルを使用。ホーム画面で短く表示したい場合のみ入力してください。"
+      - label: ホーム用サブタイトル
+        name: subtitle
+        widget: string
+        required: false
+        hint: "ホーム画面でタイトルの直後に改行して表示する補足テキスト（任意）"
+      - label: カスタム URL（permalink）
+        name: permalink
+        widget: string
+        required: false
+        pattern:
+          - '^[^\s/?#.]+(?:\.[^\s/?#.]+)*$'
+          - "空白・スラッシュ・先頭/末尾のドットは使用できません"
+        hint: "通常は空欄（ファイル名が /posts/<ファイル名>/ になります）。既存記事の URL を維持したい場合のみ設定してください。"
+      - label: 下書き（非公開）
+        name: draft
+        widget: boolean
+        default: false
+        required: false
+        hint: "オンにするとサイトに公開されません（※公開リポジトリのため非公開情報はコミットしないでください）"
+      - label: 本文
+        name: body
+        widget: markdown
+        required: true
+        hint: "記事タイトルは自動表示されるため、本文の見出しは ## から始めてください。"
+
+  - name: works
+    label: 作品（WORKS）
+    label_singular: 作品
+    folder: src/content/works
+    create: true
+    delete: true
+    extension: md
+    format: frontmatter
+    slug: "{{slug}}"
+    summary: "{{year}} — {{title}}"
+    media_folder: /public/works
+    public_folder: /works
+    sortable_fields:
+      - year
+      - title
+      - draft
+    fields:
+      - label: 作品タイトル
+        name: title
+        widget: string
+        required: true
+        hint: "作品回廊の銘板・ホーム・詳細ページに表示されます（必須）"
+      - label: 概要
+        name: description
+        widget: text
+        required: true
+        hint: "ホーム一覧やページ説明に表示される一文の概要（必須）"
+      - label: 制作年
+        name: year
+        widget: number
+        value_type: int
+        min: 2000
+        max: 2100
+        required: true
+        hint: "西暦（整数）。kawaharu-dev を先頭に、新しい年順で展示されます。"
+      - label: 技術・媒体（medium）
+        name: medium
+        widget: string
+        required: true
+        hint: "例: Rust / Windows / UVC や Web / Pixel Art"
+      - label: 展示画像（cover）
+        name: cover
+        widget: image
+        required: true
+        media_folder: /public/works
+        public_folder: /works
+        hint: "作品回廊の額縁に表示する画像（推奨 480×300px）。アップロードすると /works/ に保存されます。"
+      - label: アイコン
+        name: icon
+        widget: string
+        default: "/paw.png"
+        required: false
+        hint: "ホーム一覧に表示するアイコンのパス（省略時は /paw.png）"
+      - label: 下書き（非公開）
+        name: draft
+        widget: boolean
+        default: false
+        required: false
+        hint: "オンにすると作品回廊・ホーム・個別ページに表示されません"
+      - label: 制作ノート（本文）
+        name: body
+        widget: markdown
+        required: true
+        hint: "作品の解説や GitHub リンクなどを Markdown で記述します。見出しは ## から始めてください。"
