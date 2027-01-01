@@ -1,3 +1,5 @@
+import { createService } from "./drinks.js";
+
 const agents = [
   { color: "#7dbfff", message: "コードを書きました" },
   { color: "#75dcc1", message: "テストが通りました" },
@@ -105,7 +107,6 @@ function createSky(canvas) {
   const inset = desk.querySelector(".desk-stars").getContext("2d");
   let seconds = 0;
   let visible = true;
-  const counter = scene.querySelector('img[src="/reading/counter.png"]');
   const note = document.querySelector(".agent-note");
   let agentTime = 0;
   let nextNote = 5;
@@ -126,38 +127,16 @@ function createSky(canvas) {
     }
   }
 
-  function vapor() {
-    const desktop = wide.matches;
-    const g = desktop ? steam : small;
-    const height = desktop ? 26 : 19;
-    g.clearRect(0, 0, g.canvas.width, g.canvas.height);
-    g.fillStyle = "#fff1d5";
-    for (let i = 0; i < 2; i++) {
-      const base = desktop ? 45 + 8 * i : 176 + 9 * i;
-      for (let y = 0; y < height; y++) {
-        const f = y / height;
-        const wave = y * 0.26 - seconds * 1.45 + i * 2.1;
-        const drift =
-          (1 + 2 * f) * Math.sin(wave) + f * 2 * Math.sin(seconds * 0.8 + i);
-        g.globalAlpha =
-          (desktop ? 0.47 : 0.88) *
-          (1 - f ** 1.5) *
-          (0.76 + 0.24 * Math.sin(wave * 0.8));
-        g.fillRect(
-          Math.round(base + drift),
-          (desktop ? 199 : 45) - y,
-          desktop ? 1 : 2,
-          1,
-        );
-      }
-    }
-  }
+  const listeners = new AbortController();
+  const { signal } = listeners;
+  const service = createService(steam, small, wide, signal, (g, desktop, backdrop) => {
+    drawLaptop(g, desktop, backdrop, agentTime);
+  });
   function paint() {
     phase = (seconds * tau) / 96;
     if (wide.matches) draw();
     else window.drawNightSky(inset, 169, 38, phase);
-    vapor();
-    drawLaptop(wide.matches ? steam : small, wide.matches, counter, agentTime);
+    service.paint(seconds);
   }
   function tick(now) {
     if (!last || now - last >= 50) {
@@ -169,11 +148,12 @@ function createSky(canvas) {
       last = now;
       updateNote();
       paint();
-    }
+    } else if (service.active) service.paint(seconds);
     request = requestAnimationFrame(tick);
   }
   function sync() {
     document.documentElement.style.setProperty("--sky-state", playing ? "running" : "paused");
+    service.motion(playing && !document.hidden && !reduced.matches && (wide.matches || visible));
     cancelAnimationFrame(request);
     last = 0;
     const label = playing ? "アニメーションを停止" : "アニメーションを再生";
@@ -201,9 +181,6 @@ function createSky(canvas) {
     playing = !playing;
     sync();
   };
-  const listeners = new AbortController();
-  const { signal } = listeners;
-  counter.addEventListener("load", paint, { signal });
   reduced.addEventListener("change", () => {
     playing = !reduced.matches;
     sync();
