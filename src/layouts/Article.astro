@@ -1,0 +1,52 @@
+---
+import Cafe from "./Cafe.astro";
+
+interface Props {
+  title: string;
+  description: string;
+  icon: string;
+  section: "POSTS" | "WORKS";
+  category: string;
+  backHref: string;
+  backLabel: string;
+}
+const { title, description, icon, section, category, backHref, backLabel } = Astro.props;
+const work = section === "WORKS";
+---
+<Cafe title={title + " | kawaharu.dev"} {description} hideDesk={work}>
+  <a slot="navigation" href={backHref} data-scene-link={work ? "" : undefined}>{backLabel}　↗</a>
+  <header slot="heading">
+    <div class="tag"><img src={icon} alt="" />{section} <i></i> {category}</div>
+    <h1 class:list={{ work }}><slot name="title">{title}</slot></h1>
+    <div class="by"><slot name="by" /></div>
+  </header>
+  <article>
+    <div class="lead">{description}</div>
+    <div class="prose"><slot /></div>
+  </article>
+  <footer><a href={backHref} data-scene-link={work ? "" : undefined}>← {backLabel}</a><a href="#top">先頭へ ↑</a></footer>
+</Cafe>
+
+<style>
+  header h1, .prose { overflow-wrap: anywhere; line-break: strict; }
+  header h1.work { margin-left: 0; }
+  @media (max-width: 900px) { header:has(.work) { margin-bottom: 1.5em; } }
+  .prose { counter-reset: chapter; }
+  .prose :global(h2) { margin-top: 2em; scroll-margin-top: 1em; }
+  .prose :global(h2)::before {
+    counter-increment: chapter;
+    content: counter(chapter, decimal-leading-zero);
+    color: var(--gold);
+    font: 17px pixel;
+  }
+  .prose :global(h3) { margin: 2em 0 .65em; font-size: 1.1em; line-height: 1.65; }
+  .prose :global(strong) { font: inherit; font-weight: 700; color: var(--accent); }
+  .prose :global(a) { color: var(--accent); text-decoration: underline; text-underline-offset: .25em; }
+  .prose :global(img) { max-width: 100%; height: auto; }
+  .prose :global(pre), .prose :global(table) { display: block; overflow-x: auto; padding: 1em; }
+  .prose :global(ul), .prose :global(ol) { padding-left: 1.5em; }
+  .prose :global(li) { margin: .4em 0; }
+  .prose :global(li)::marker { color: var(--gold); }
+  .prose :global(blockquote) { margin-inline: 0; border-left: 3px solid var(--rule); padding-left: 1em; }
+  footer { display: flex; justify-content: space-between; }
+</style>

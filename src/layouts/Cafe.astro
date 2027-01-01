@@ -6,6 +6,7 @@ interface Props {
   description?: string;
   sample?: boolean;
   archive?: boolean;
+  hideDesk?: boolean;
 }
 const { title, description, sample, archive } = Astro.props;
 ---
@@ -49,11 +50,12 @@ const { title, description, sample, archive } = Astro.props;
     <script is:inline type="module" src="/reading/cafe.js"></script>
     <nav>
       <a class="brand" href="/"><img src="/paw.png" alt="" />kawaharu.dev</a>
-      {archive ? <a href="/posts/index.xml" data-astro-reload>RSS ↗</a> : <a href="/posts/">記事一覧へ　↗</a>}
+      <slot name="navigation">{archive ? <a href="/posts/index.xml" data-astro-reload>RSS ↗</a> : <a href="/posts/">記事一覧へ　↗</a>}</slot>
     </nav>
     <main>
       <slot name="heading" />
-      <div class="desk">
+      <!-- The desktop café animation also initializes the mobile desk canvases. -->
+      <div class="desk" hidden={Astro.props.hideDesk}>
         <div class="desk-night" aria-hidden="true"><canvas class="desk-stars" width="480" height="200"></canvas></div>
         <canvas class="daylight" aria-hidden="true"></canvas>
         <img src="/reading/desk.svg" alt="" />

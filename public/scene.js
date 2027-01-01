@@ -770,7 +770,7 @@
 
     // Keep URL previews local to this visit, without writing a manual preference.
     const links = document.querySelectorAll(
-      ".museum header a, .museum .exhibit, .museum .portal, .museum article footer a, .info [aria-labelledby=works] a"
+      ".museum header a, .museum .exhibit, [data-scene-link], .info [aria-labelledby=works] a"
     );
     function previewLinks(previewMode) {
       for (const link of links) {

@@ -1,7 +1,7 @@
 ---
 import { render } from "astro:content";
 import { listPosts } from "../../posts";
-import Cafe from "../../layouts/Cafe.astro";
+import Article from "../../layouts/Article.astro";
 
 export async function getStaticPaths() {
   return (await listPosts()).map(({ slug, entry }) => ({ params: { slug }, props: { entry } }));
@@ -11,37 +11,8 @@ const { title, description, date, category, icon } = entry.data;
 const lines = title.match(/^([「【].+?[」】])(.+)$/u);
 const { Content } = await render(entry);
 ---
-<Cafe title={title + " | kawaharu.dev"} description={description}>
-  <header slot="heading">
-    <div class="tag"><img src={icon} alt="" />POSTS <i></i> {category}</div>
-    <h1>{lines ? <>{lines[1]}<span>{lines[2]}</span></> : title}</h1>
-    <div class="by">かわはる　／　<time datetime={date}>{date.replaceAll("-", ".")}</time></div>
-  </header>
-  <article>
-    <div class="lead">{description}</div>
-    <div class="prose"><Content /></div>
-  </article>
-  <footer><a href="/posts/">← 記事一覧へ</a><a href="#top">先頭へ ↑</a></footer>
-</Cafe>
-
-<style>
-  header h1, .prose { overflow-wrap: anywhere; line-break: strict; }
-  .prose { counter-reset: chapter; }
-  .prose :global(h2) { margin-top: 2em; scroll-margin-top: 1em; }
-  .prose :global(h2)::before {
-    counter-increment: chapter;
-    content: counter(chapter, decimal-leading-zero);
-    color: var(--gold);
-    font: 17px pixel;
-  }
-  .prose :global(h3) { margin: 2em 0 .65em; font-size: 1.1em; line-height: 1.65; }
-  .prose :global(strong) { font: inherit; font-weight: 700; color: var(--accent); }
-  .prose :global(a) { color: var(--accent); text-decoration: underline; text-underline-offset: .25em; }
-  .prose :global(img) { max-width: 100%; height: auto; }
-  .prose :global(pre), .prose :global(table) { display: block; overflow-x: auto; padding: 1em; }
-  .prose :global(ul), .prose :global(ol) { padding-left: 1.5em; }
-  .prose :global(li) { margin: .4em 0; }
-  .prose :global(li)::marker { color: var(--gold); }
-  .prose :global(blockquote) { margin-inline: 0; border-left: 3px solid var(--rule); padding-left: 1em; }
-  footer { display: flex; justify-content: space-between; }
-</style>
+<Article {title} {description} {icon} {category} section="POSTS" backHref="/posts/" backLabel="記事一覧へ">
+  <Fragment slot="title">{lines ? <>{lines[1]}<span>{lines[2]}</span></> : title}</Fragment>
+  <Fragment slot="by">かわはる　／　<time datetime={date}>{date.replaceAll("-", ".")}</time></Fragment>
+  <Content />
+</Article>

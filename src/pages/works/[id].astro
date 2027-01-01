@@ -1,7 +1,6 @@
 ---
 import { render } from "astro:content";
-import Museum from "../../layouts/Museum.astro";
-import Painting from "../../Painting.astro";
+import Article from "../../layouts/Article.astro";
 import { listWorks } from "../../works";
 
 export async function getStaticPaths() {
@@ -9,23 +8,12 @@ export async function getStaticPaths() {
 }
 const { work } = Astro.props;
 const { Content } = await render(work);
-const { title, year, medium } = work.data;
+const { title, description, icon, year, medium } = work.data;
+const portal = work.id === "kawaharu-dev";
 ---
-<Museum title={title + " · 作品図録"}>
-  <main class="catalog">
-    <article>
-
-      {work.id === "kawaharu-dev" ?
-        <a class="portal" href="/" aria-label="絵の中に入る"><Painting work={work} /></a> :
-        <Painting work={work} />}
-      <h1 class="plate"><span>{title}</span></h1>
-      <div><b>Year</b> {year}　<b>Medium</b> {medium}</div>
-      <h2>制作ノート</h2>
-      <Content />
-      <footer>
-        <a href={`/works/#${work.id}`}>← 回廊へ</a>
-        {work.id === "kawaharu-dev" && <a href="/">絵の中に入る　→</a>}
-      </footer>
-    </article>
-  </main>
-</Museum>
+<Article {title} {description} {icon} section="WORKS" category={String(year)}
+  backHref={`/works/#${work.id}`} backLabel="作品回廊へ">
+  <Fragment slot="by">{medium}</Fragment>
+  <Content />
+  {portal && <p><a href="/" data-scene-link>絵の中に入る　→</a></p>}
+</Article>

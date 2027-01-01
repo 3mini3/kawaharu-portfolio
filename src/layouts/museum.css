@@ -60,12 +60,12 @@ button:disabled { opacity: .38; cursor: default; }
   height: 100dvh;
 }
 /* Night marble wall at base; daylight marble wall crossfades continuously via --day. */
-.bay, .catalog {
+.bay {
   position: relative;
   isolation: isolate;
   background: url(/museum/wall-night.png) center / 100% 100%;
 }
-.bay::before, .catalog::before {
+.bay::before {
   content: "";
   position: absolute;
   inset: 0;
@@ -74,7 +74,7 @@ button:disabled { opacity: .38; cursor: default; }
   background: url(/museum/wall-day.png) center / 100% 100%;
   opacity: var(--day, 0);
 }
-.bay > *, .catalog > * {
+.bay > * {
   position: relative;
   z-index: 1;
 }
@@ -154,26 +154,6 @@ button:disabled { opacity: .38; cursor: default; }
 }
 .plate span { min-width: 0; max-width: 76%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .exhibit:is(:hover,:focus-visible) :is(.frame,.plate) { filter: brightness(1.12); }
-.catalog { display: grid; place-items: center; height: 100dvh; padding-top: 7dvh; }
-article {
-  width: min(68vw, 560px);
-  max-height: 87dvh;
-  overflow: auto;
-  overflow-wrap: anywhere;
-  scrollbar-width: thin;
-  text-align: center;
-  padding: 8px;
-}
-article .frame { width: min(100%, 40dvh); margin: 0 auto; }
-article .plate { margin: 10px auto 16px; }
-article a { display: inline-block; padding: 8px; text-decoration: underline; text-underline-offset: 5px; }
-article .portal { display: block; padding: 0; }
-article a:hover { color: var(--accent); }
-article b { font: 14px Pixel; }
-article h2 { margin: 18px auto 6px; font-size: 18px; }
-article p { text-align: left; margin: 8px 0; }
-article img { max-width: 100%; }
-article footer { display: flex; justify-content: space-evenly; flex-wrap: wrap; margin-top: 14px; }
 @media (prefers-reduced-motion: no-preference) {
   .gallery { scroll-behavior: smooth; }
 }
@@ -184,13 +164,13 @@ article footer { display: flex; justify-content: space-evenly; flex-wrap: wrap; 
   .bay { display: contents; }
   .bay::before { display: none; }
   .relief { display: none; }
-  .exhibit, .catalog {
+  .exhibit {
     position: relative;
     isolation: isolate;
     background-image: url(/museum/portrait-night.png);
     background-size: 100% 100%;
   }
-  .exhibit::before, .catalog::before {
+  .exhibit::before {
     content: "";
     position: absolute;
     inset: 0;
@@ -210,11 +190,6 @@ article footer { display: flex; justify-content: space-evenly; flex-wrap: wrap; 
     padding-bottom: 8dvh;
   }
   .exhibit .frame { width: min(72vw, 74dvh); }
-  article { width: 74vw; line-height: 1.65; padding: 6px; }
-  article .frame { width: min(100%, 32dvh); }
-  article b { font-size: 12px; }
-  article h2 { margin-top: 12px; }
-  article footer { margin-top: 6px; font-size: 14px; }
 }
 
 /* The pane stays in front of the moving exhibition and leaves controls clear. */
