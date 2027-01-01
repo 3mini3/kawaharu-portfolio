@@ -12,7 +12,7 @@
   // One clock for the pole, rotating trails and the painted Milky Way.
   // Runs in parallel with solar motion after the initial color lead.
   const fullNight = 4600;
-  const lagDuration = 650;
+  const lagDuration = 450;
   let darkMs = root.dataset.scene === "night" ? fullNight : 0;
   function fade(start, end, time = darkMs) {
     const t = Math.min(1, Math.max(0, (time - start) / (end - start)));
@@ -237,8 +237,8 @@
       const sunWarmth = sunVis > 0
         ? Math.sin(Math.PI * Math.max(0, Math.min(1, (altitude + 10) / 38))) * sunVis
         : 0;
-      const warmth = Math.max(colorWarmth * 0.92, sunWarmth * 0.85);
-      const duskAlpha = warmth * 0.78 * Math.min(1, colorMix * 2.4 + sunWarmth * 0.65);
+      const duskAlpha = colorWarmth * 0.56;
+      const discWarmth = Math.max(colorWarmth * 0.92, sunWarmth * 0.85);
 
       if (colorMix <= 0 && sunVis <= 0 && duskAlpha <= 0) {
         canvas.style.opacity = 0;
@@ -259,7 +259,7 @@
         ctx.drawImage(image, 0, 0, 480, 300, 0, top, w, height);
       }
 
-      // 2. Dawn / dusk twilight wash (begins warming immediately at t=0)
+      // 2. Symmetric dawn / dusk twilight wash (leads immediately in both directions)
       if (duskAlpha > 0) {
         const dusk = ctx.createLinearGradient(0, 0, 0, 210);
         dusk.addColorStop(0, "#49356d");
@@ -310,7 +310,7 @@
         for (let r = radius + 2; r >= radius; r -= 2) {
           ctx.fillStyle = r > radius
             ? "#ffea9280"
-            : "rgb(255," + Math.round(253 - 8 * warmth) + "," + Math.round(224 - 55 * warmth) + ")";
+            : "rgb(255," + Math.round(253 - 8 * discWarmth) + "," + Math.round(224 - 55 * discWarmth) + ")";
           for (let i = -r; i <= r; i++) {
             const dx = Math.floor(Math.sqrt((r + 0.35) ** 2 - i * i));
             ctx.fillRect(x - dx, y + i, 2 * dx + 1, 1);
@@ -319,7 +319,7 @@
       }
 
       // 5. Staggered clouds & swallows
-      const cloudAlpha = Math.max(0, (1 - 0.65 * warmth) * fade(0.15, 0.72, colorMix));
+      const cloudAlpha = Math.max(0, (1 - 0.5 * colorWarmth) * fade(0.12, 0.65, colorMix));
       if (cloudAlpha > 0 && cloudMs > 0) {
         ctx.globalAlpha = cloudAlpha;
         drawClouds(ctx, image, seconds, w, top, height, cloudMs);
@@ -347,9 +347,9 @@
         ctx.globalAlpha = colorMix;
         ctx.drawImage(land, landX, landY, landW, landH);
       }
-      if (warmth > 0) {
+      if (colorWarmth > 0) {
         ctx.globalAlpha = 1;
-        const tint = warmth * 0.16 * Math.min(1, colorMix * 2 + sunWarmth * 0.7);
+        const tint = colorWarmth * 0.13;
         ctx.fillStyle = "rgba(235,106,63," + tint.toFixed(4) + ")";
         ctx.fillRect(0, 0, w, h);
       }
@@ -369,7 +369,6 @@
         lagMs = Math.round(lagDuration * Math.min(1, settled * 1.25));
         lastMode = mode;
       }
-      const sunVeil = !day && sunU > 0 && sunU < 1.85 ? fade(1.85, 1.35, sunU) : 0;
       const instant = !moving || reduced.matches || !visible.size;
       if (instant) {
         sunU = day;
@@ -378,16 +377,12 @@
         cloudMs = day ? fullClouds : 0;
         lagMs = 0;
       } else {
-        // Color track leads immediately with a symmetric front-loaded ease-out curve.
-        // If reversing mid-flight while the sun is still high in the sky, hold a soft
-        // twilight floor until the sun nears the western ridge so it never floats in pitch black.
-        const colorTarget = day ? 1 : 0.16 * sunVeil;
-        if (colorMix !== colorTarget) {
-          const dist = Math.abs(colorTarget - colorMix);
-          const step = dt * (0.1 + 0.36 * dist) / 1000;
-          colorMix = colorTarget > colorMix
-            ? Math.min(colorTarget, colorMix + step)
-            : Math.max(colorTarget, colorMix - step);
+        // Color track leads immediately with an identical symmetric ease-out curve in both
+        // directions (~0.80s to midpoint/theme switch, ~2.45s to full atmosphere shift).
+        if (colorMix !== day) {
+          const dist = Math.abs(day - colorMix);
+          const step = dt * (0.18 + 0.62 * dist) / 1000;
+          colorMix = day ? Math.min(1, colorMix + step) : Math.max(0, colorMix - step);
         }
 
         // Wait through the brief color head-start before stars & sun begin moving in parallel.
@@ -399,15 +394,15 @@
         }
         if (celestialDt > 0) {
           if (day) {
-            darkMs = Math.max(0, darkMs - celestialDt * (fullNight / 3800));
+            darkMs = Math.max(0, darkMs - celestialDt * (fullNight / 3000));
           } else {
-            darkMs = Math.min(fullNight, darkMs + celestialDt * (fullNight / 4200));
+            darkMs = Math.min(fullNight, darkMs + celestialDt * (fullNight / 3200));
           }
           // Advance sun only east to west (0 -> 1 -> 2, wrap 2 -> 0 below horizon).
           if (sunU !== day) {
             const duration = day
-              ? (sunU < 1 ? 4200 : 1400)
-              : (sunU < 1 ? 1500 : 4200);
+              ? (sunU < 1 ? 3200 : 1200)
+              : (sunU < 1 ? 1300 : 3200);
             const limit = day ? (sunU < 1 ? 1 : 2) : 2;
             sunU = Math.min(limit, sunU + celestialDt / duration);
             if (sunU >= 2) sunU = 0;
@@ -416,17 +411,17 @@
 
         // Clouds trail gently into morning and dissolve smoothly into sunset.
         if (day) {
-          if (colorMix >= 0.32 || sunU > 0.08) {
-            cloudMs = Math.min(fullClouds, cloudMs + dt * 1.35);
+          if (colorMix >= 0.25 || sunU > 0.06) {
+            cloudMs = Math.min(fullClouds, cloudMs + dt * 2.2);
           }
         } else {
-          cloudMs = Math.max(0, cloudMs - dt * 2.1);
+          cloudMs = Math.max(0, cloudMs - dt * 2.5);
         }
       }
 
       const theme = colorMix >= 0.5 ? "day" : "night";
       if (root.dataset.scene !== theme) root.dataset.scene = theme;
-      const galaxy = fade(2400, fullNight) * (1 - 0.55 * (instant ? 0 : sunVeil));
+      const galaxy = fade(2400, fullNight);
       if (previous !== darkMs || !last) {
         document.body.style.setProperty("--galaxy", galaxy);
         if (instant || darkMs === 0 || darkMs === fullNight || now - lastStarDraw >= 33) {
