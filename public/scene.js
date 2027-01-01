@@ -92,6 +92,77 @@
     arc: 0.12 + random() * 0.68,
   }));
 
+  // Mean lunar age from the 2000-01-06 18:15 UTC new moon (NASA RP 1349).
+  // Round to eighths, including the wrap from waning crescent to new moon.
+  function lunarPhase(now) {
+    const month = 29.530588 * 86400000;
+    const elapsed = now - Date.UTC(2000, 0, 6, 18, 15);
+    const age = ((elapsed % month) + month) % month;
+    return Math.round(8 * age / month) % 8;
+  }
+  let moonPhase = lunarPhase(Date.now());
+  function refreshMoon() {
+    const next = lunarPhase(Date.now());
+    if (next === moonPhase) return;
+    moonPhase = next;
+    document.dispatchEvent(new Event("sky-still"));
+  }
+  // Also refresh paused scenes and pages restored from the back-forward cache.
+  setInterval(refreshMoon, 60000);
+  window.addEventListener("pageshow", refreshMoon);
+  document.addEventListener("visibilitychange", refreshMoon);
+
+  // The moon shares the stars' clock, terrain masks and pause state.
+  function drawMoon(ctx, poleY) {
+    const alpha = fade(2200, 4100);
+    if (!alpha || !ctx.canvas.isConnected) return;
+    const { canvas } = ctx;
+    const { width: w, height: h } = canvas;
+    const inset = canvas.classList.contains("desk-stars");
+    const painting = canvas.parentElement.matches(".landscape");
+    const mobile = canvas.parentElement.matches(".scene") && innerWidth <= 850;
+    // Keep clear of the controls, the window frame and the books on the desk.
+    const deskX = innerWidth > 620 ? 0.47 : 0.65;
+    const x = Math.round(w * (inset ? deskX : painting ? 0.79 : mobile ? 0.82 : 0.88));
+    const y = mobile ? poleY : Math.round(h * (inset || painting ? 0.21 : Math.max(0.21, 80 / innerHeight)));
+    const radius = inset || painting ? 15 : Math.min(11, Math.round(Math.min(w, h) * 0.05));
+    ctx.save();
+    ctx.translate(x, y);
+    // The narrow café window stretches its star field horizontally on tablets.
+    if (inset && canvas.clientWidth) ctx.scale(w * canvas.clientHeight / (h * canvas.clientWidth), 1);
+    // Mirror the lit edge after full moon, as seen from Japan.
+    if (moonPhase > 4) {
+      ctx.translate(1, 0);
+      ctx.scale(-1, 1);
+    }
+    const phase = Math.min(moonPhase, 8 - moonPhase);
+    const lit = (1 - Math.cos(tau * phase / 8)) / 2;
+    if (moonPhase !== 0) {
+      ctx.globalAlpha = alpha * (0.5 + 0.5 * lit);
+      const glow = ctx.createRadialGradient(0, 0, 0, 0, 0, radius * 3);
+      glow.addColorStop(0, "#fff5c97a");
+      glow.addColorStop(0.45, "#c7e8ff32");
+      glow.addColorStop(1, "#a9dfff00");
+      ctx.fillStyle = glow;
+      ctx.fillRect(-3 * radius, -3 * radius, 6 * radius, 6 * radius);
+    }
+    ctx.globalAlpha = alpha;
+    for (let row = -radius; row <= radius; row++) {
+      const edge = Math.floor(Math.sqrt((radius + 0.3) ** 2 - row ** 2));
+      const width = 2 * edge + 1;
+      const light = phase === 2 ? edge : Math.round(width * lit);
+      const left = edge + 1 - light;
+      ctx.fillStyle = "#101d40";
+      ctx.fillRect(-edge, row, width - light, 1);
+      if (!light) continue;
+      ctx.fillStyle = "#ffe7a9";
+      ctx.fillRect(left, row, light, 1);
+      ctx.fillStyle = "#fffbe2";
+      ctx.fillRect(left + 1, row, light - 1, 1);
+    }
+    ctx.restore();
+  }
+
   const empty = new WeakSet();
   window.drawNightSky = (ctx, cx, cy, phase) => {
     const {width: w, height: h} = ctx.canvas;
@@ -148,6 +219,7 @@
     ctx.globalAlpha = pole;
     ctx.fillRect(cx - 1, cy, 3, 1);
     ctx.fillRect(cx, cy - 1, 1, 3);
+    drawMoon(ctx, cy);
     ctx.globalAlpha = 1;
   };
 
