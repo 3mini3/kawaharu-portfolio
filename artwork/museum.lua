@@ -142,7 +142,7 @@ local function glass(mobile,night)
   for _,origin in ipairs(mobile and {52,166} or {82,232,428}) do
    for y=2,192,2 do
     local x=origin-2*floor(y*(mobile and .18 or .28))
-    local alpha=floor(32*(1-y/194))
+    local alpha=floor(40*(1-y/194))
     tint(x,y,mobile and 4 or 8,2,0xcce4ff,alpha)
     tint(x+(mobile and 8 or 14),y,2,2,0xe4f4ff,alpha//2)
    end
