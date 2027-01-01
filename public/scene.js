@@ -52,7 +52,9 @@
     });
   });
   // One clock for the pole, rotating trails and the painted Milky Way.
-  const fullNight = 8500;
+  // Runs in parallel with solar motion after the initial color lead.
+  const fullNight = 4600;
+  const lagDuration = 450;
   let darkMs = root.dataset.scene === "night" ? fullNight : 0;
   function fade(start, end, time = darkMs) {
     const t = Math.min(1, Math.max(0, (time - start) / (end - start)));
@@ -74,7 +76,7 @@
   const empty = new WeakSet();
   window.drawNightSky = (ctx, cx, cy, phase) => {
     const {width: w, height: h} = ctx.canvas;
-    const pole = fade(450, 1500);
+    const pole = fade(0, 1400);
     if (!pole && empty.has(ctx)) return;
     ctx.clearRect(0, 0, w, h);
     if (!pole) {
@@ -90,9 +92,9 @@
     ctx.fillRect(cx - 14, cy - 14, 28, 28);
     ctx.fillStyle = "#d3efff";
     for (const star of stars) {
-      if (darkMs <= 1800) break;
-      const delay = 1800 + (1 - star.light) * 1450;
-      const strength = fade(delay, delay + 1250);
+      if (darkMs <= 550) break;
+      const delay = 550 + (1 - star.light) * 1650;
+      const strength = fade(delay, delay + 1350);
       if (!strength) continue;
       const r = star.r * Math.max(w, h) * (0.7 + 0.3 * star.r),
         a = star.a - phase;
@@ -262,17 +264,35 @@
     ctx.drawImage(tile, 0, 0, ctx.canvas.width, ctx.canvas.height);
   };
 
+  function easeSun(u) {
+    if (u <= 1) return 0.4 * u + 0.6 * u * u * (3 - 2 * u);
+    const v = u - 1;
+    return 1 + 0.4 * v + 0.6 * v * v * (3 - 2 * v);
+  }
+
+  function loadImage(src) {
+    return new Promise((resolve, reject) => {
+      const img = new Image();
+      img.onload = () => resolve(img);
+      img.onerror = reject;
+      img.src = src;
+      if (img.complete && img.naturalWidth) resolve(img);
+    });
+  }
+
   async function initDaylight() {
     const canvases = [...document.querySelectorAll(".daylight")];
     if (!canvases.length) return;
-    const image = new Image(), land = new Image();
-    image.src = "/day-clouds.png";
-    land.src = "/day-land.png";
-    await Promise.all([image.decode(), land.decode()]);
+    const [image, land] = await Promise.all([
+      loadImage("/day-clouds.png"),
+      loadImage("/day-land.png"),
+    ]);
     const reduced = matchMedia("(prefers-reduced-motion: reduce)");
     const target = () => root.dataset.mode === "day" ? 1 : 0;
-    let phase = target(), seconds = 0, last = 0, frame;
-    let dawnMs = 0, cloudMs = target() ? fullClouds : 0;
+    let lastMode = root.dataset.mode;
+    let sunU = target(), colorMix = target(), lagMs = 0;
+    let cloudMs = target() ? fullClouds : 0;
+    let seconds = 0, last = 0, lastStarDraw = 0, frame, transitioning = false;
     const visible = new Set();
     function paint(canvas) {
       const w = canvas.width, h = canvas.height;
@@ -280,62 +300,130 @@
       const cafe = canvas.parentNode.matches(".cafe-scene");
       const desk = canvas.parentNode.matches(".desk");
       const mobile = !desk && !cafe && !canvas.closest(".landscape") && innerWidth <= 850;
-      const { altitude, fraction } = solarPosition(phase, cafe);
-      const light = Math.max(0, Math.min(1, (altitude + 8) / 29));
-      const prelight = 0.33 * fade(0, fullNight, dawnMs);
-      const opacity = Math.min(1, prelight + (1 - prelight) * light * 1.6);
-      canvas.style.opacity = opacity;
-      if (!opacity) return;
+      const easedPhase = easeSun(sunU);
+      const { altitude, fraction } = solarPosition(easedPhase, cafe);
+      const sunVis = fade(-8.1, -2.5, altitude);
+      const colorWarmth = Math.sin(Math.PI * colorMix);
+      const sunWarmth = sunVis > 0
+        ? Math.sin(Math.PI * Math.max(0, Math.min(1, (altitude + 10) / 38))) * sunVis
+        : 0;
+      const duskAlpha = colorWarmth * 0.56;
+      const discWarmth = Math.max(colorWarmth * 0.92, sunWarmth * 0.85);
+
+      if (colorMix <= 0 && sunVis <= 0 && duskAlpha <= 0) {
+        canvas.style.opacity = 0;
+        return;
+      }
+      canvas.style.opacity = 1;
+      ctx.globalCompositeOperation = "source-over";
+      ctx.globalAlpha = 1;
+      ctx.clearRect(0, 0, w, h);
       ctx.imageSmoothingEnabled = false;
+
       const height = desk ? 450 : 300;
       const top = desk ? -45 : cafe ? -42 : 0;
-      ctx.drawImage(image, 0, 0, 480, 300, 0, top, w, height);
-      const warmth = Math.max(prelight * 1.7 * (1 - light),
-        Math.sin(Math.PI * Math.min(1, (altitude + 10) / 38)));
-      if (warmth > 0) {
+
+      // 1. Daytime sky gradient (driven by the leading colorMix curve)
+      if (colorMix > 0) {
+        ctx.globalAlpha = colorMix;
+        ctx.drawImage(image, 0, 0, 480, 300, 0, top, w, height);
+      }
+
+      // 2. Symmetric dawn / dusk twilight wash (leads immediately in both directions)
+      if (duskAlpha > 0) {
         const dusk = ctx.createLinearGradient(0, 0, 0, 210);
         dusk.addColorStop(0, "#49356d");
         dusk.addColorStop(0.55, "#ff9474");
         dusk.addColorStop(1, "#ffe4a2");
-        ctx.globalAlpha = warmth * 0.86;
+        ctx.globalAlpha = duskAlpha;
         ctx.fillStyle = dusk;
         ctx.fillRect(0, 0, w, h);
-        ctx.globalAlpha = 1;
       }
 
-      const x = Math.round(w * fraction);
-      const horizon = desk ? 265 : cafe ? 188 : 230;
-      const noon = desk ? 51 : cafe ? -20 : mobile ? 30 : 23;
-      const y = Math.round(horizon - (horizon - noon) * altitude / 55);
-      const radius = desk ? 19 : mobile ? 10 : 12;
-      const glow = ctx.createRadialGradient(x, y, radius, x, y, radius * 5);
-      glow.addColorStop(0, "#fff7b7cc");
-      glow.addColorStop(0.36, "#fff4ac55");
-      glow.addColorStop(1, "#fff0ae00");
-      ctx.fillStyle = glow;
-      ctx.fillRect(0, 0, w, h);
-      for (let r = radius + 2; r >= radius; r -= 2) {
-        ctx.fillStyle = r > radius ? "#ffea9280" : "rgb(255," + (253 - 8 * warmth) + "," + (224 - 55 * warmth) + ")";
-        for (let i = -r; i <= r; i++) {
-          const dx = Math.floor(Math.sqrt((r + 0.35) ** 2 - i * i));
-          ctx.fillRect(x - dx, y + i, 2 * dx + 1, 1);
+      // 3. Composite the live star canvas with screen blending so fading or
+      //    emerging stars stay crisp against the brightening/darkening sky
+      //    in parallel with the rising or setting sun.
+      const skyCover = 1 - (1 - colorMix) * (1 - duskAlpha);
+      if (darkMs > 0 && skyCover > 0.01) {
+        const starCanvas = canvas.parentNode.querySelector("canvas:not(.daylight):not(#steam):not(#small-steam)");
+        if (starCanvas && starCanvas.width && starCanvas.height) {
+          const dr = canvas.getBoundingClientRect();
+          const sr = starCanvas.getBoundingClientRect();
+          if (dr.width > 0 && dr.height > 0 && sr.width > 0 && sr.height > 0) {
+            const sx = ((dr.left - sr.left) / sr.width) * starCanvas.width;
+            const sy = ((dr.top - sr.top) / sr.height) * starCanvas.height;
+            const sw = (dr.width / sr.width) * starCanvas.width;
+            const sh = (dr.height / sr.height) * starCanvas.height;
+            ctx.save();
+            ctx.globalCompositeOperation = "screen";
+            ctx.globalAlpha = Math.min(1, skyCover * 1.15);
+            ctx.drawImage(starCanvas, sx, sy, sw, sh, 0, 0, w, h);
+            ctx.restore();
+          }
         }
       }
-      // Let the rising or setting sun shine through the cloud banks.
-      ctx.globalAlpha = 1 - 0.85 * warmth;
-      drawClouds(ctx, image, seconds, w, top, height, cloudMs);
-      ctx.globalAlpha = light;
-      drawBirds(ctx, seconds, w, desk, cafe);
-      ctx.globalAlpha = 1;
+
+      // 4. Pixel-art sun + halo (independent of colorMix so it rises/sets crisply)
+      if (sunVis > 0) {
+        const x = Math.round(w * fraction);
+        const horizon = desk ? 265 : cafe ? 188 : 230;
+        const noon = desk ? 51 : cafe ? -20 : mobile ? 30 : 23;
+        const y = Math.round(horizon - (horizon - noon) * altitude / 55);
+        const radius = desk ? 19 : mobile ? 10 : 12;
+        ctx.globalAlpha = sunVis;
+        const glow = ctx.createRadialGradient(x, y, radius, x, y, radius * 5);
+        glow.addColorStop(0, "#fff7b7cc");
+        glow.addColorStop(0.36, "#fff4ac55");
+        glow.addColorStop(1, "#fff0ae00");
+        ctx.fillStyle = glow;
+        ctx.fillRect(0, 0, w, h);
+        for (let r = radius + 2; r >= radius; r -= 2) {
+          ctx.fillStyle = r > radius
+            ? "#ffea9280"
+            : "rgb(255," + Math.round(253 - 8 * discWarmth) + "," + Math.round(224 - 55 * discWarmth) + ")";
+          for (let i = -r; i <= r; i++) {
+            const dx = Math.floor(Math.sqrt((r + 0.35) ** 2 - i * i));
+            ctx.fillRect(x - dx, y + i, 2 * dx + 1, 1);
+          }
+        }
+      }
+
+      // 5. Staggered clouds & swallows
+      const cloudAlpha = Math.max(0, (1 - 0.5 * colorWarmth) * fade(0.12, 0.65, colorMix));
+      if (cloudAlpha > 0 && cloudMs > 0) {
+        ctx.globalAlpha = cloudAlpha;
+        drawClouds(ctx, image, seconds, w, top, height, cloudMs);
+      }
+      const birdAlpha = fade(0.55, 0.95, colorMix) * sunVis;
+      if (birdAlpha > 0) {
+        ctx.globalAlpha = birdAlpha;
+        drawBirds(ctx, seconds, w, desk, cafe);
+      }
+
+      // 6. Cut out the mountain silhouette so the sun, clouds and stars stay
+      //    behind the ridges, then crossfade day-land over night land.png.
       const cropped = mobile && !document.body.classList.contains("clear");
       const landH = cropped ? 254 : height;
       const landW = mobile ? Math.max(w, Math.round(landH * 1.6)) : w;
-      ctx.drawImage(land, Math.round((w - landW) * (cropped ? 0.86 : 0.69)),
-        desk ? -90 : top, landW, landH);
-      if (warmth > 0) {
-        ctx.fillStyle = "rgba(235,106,63," + warmth * 0.16 + ")";
+      const landX = Math.round((w - landW) * (cropped ? 0.86 : 0.69));
+      const landY = desk ? -90 : top;
+
+      ctx.globalCompositeOperation = "destination-out";
+      ctx.globalAlpha = 1;
+      ctx.drawImage(land, landX, landY, landW, landH);
+
+      ctx.globalCompositeOperation = "source-over";
+      if (colorMix > 0) {
+        ctx.globalAlpha = colorMix;
+        ctx.drawImage(land, landX, landY, landW, landH);
+      }
+      if (colorWarmth > 0) {
+        ctx.globalAlpha = 1;
+        const tint = colorWarmth * 0.13;
+        ctx.fillStyle = "rgba(235,106,63," + tint.toFixed(4) + ")";
         ctx.fillRect(0, 0, w, h);
       }
+      ctx.globalAlpha = 1;
       if (canvas.closest(".landscape")) window.pixelatePainting(ctx);
     }
 
@@ -344,50 +432,92 @@
       const moving = !document.hidden && (state ? state === "running" : !reduced.matches);
       const dt = last ? Math.min(100, now - last) : 0;
       const previous = darkMs;
-      const day = target();
+      const mode = root.dataset.mode;
+      const day = mode === "day" ? 1 : 0;
+      if (mode !== lastMode) {
+        // Grant full color head-start from settled states; scale down on rapid mid-flight reversals.
+        const settled = day ? 1 - colorMix : colorMix;
+        lagMs = Math.round(lagDuration * Math.min(1, settled * 1.25));
+        lastMode = mode;
+      }
       const instant = !moving || reduced.matches || !visible.size;
       if (instant) {
-        phase = day;
+        sunU = day;
+        colorMix = day;
         darkMs = day ? 0 : fullNight;
-        dawnMs = 0;
         cloudMs = day ? fullClouds : 0;
-      } else if (phase === 0 && (!day || darkMs > 0)) {
-        // Run the same stellar clock backwards at dawn. Repeated clicks
-        // reverse the fade in place without moving the sun backwards.
-        darkMs = day ? Math.max(0, darkMs - dt) : Math.min(fullNight, darkMs + dt);
-        dawnMs = day ? Math.min(fullNight, dawnMs + dt) : Math.max(0, dawnMs - dt);
-        if (day && darkMs < 1600) cloudMs += dt;
-        if (!day) cloudMs = Math.max(0, cloudMs - dt);
+        lagMs = 0;
       } else {
-        // Advance only east to west. Reset below the western horizon.
-        if (phase !== day) {
-          const duration = phase < 1 ? 2600 : 3000;
-          phase = Math.min(phase < 1 ? 1 : 2, phase + dt / duration);
+        // Color track leads immediately with an identical symmetric ease-out curve in both
+        // directions (~0.80s to midpoint/theme switch, ~2.45s to full atmosphere shift).
+        if (colorMix !== day) {
+          const dist = Math.abs(day - colorMix);
+          const step = dt * (0.18 + 0.62 * dist) / 1000;
+          colorMix = day ? Math.min(1, colorMix + step) : Math.max(0, colorMix - step);
         }
-        if (phase >= 1) dawnMs = 0;
-        if (phase <= 1) cloudMs = Math.min(fullClouds, cloudMs + dt);
-        else cloudMs = Math.min(cloudMs, fullClouds * (2 - phase));
-        if (phase === 2) phase = 0;
+
+        // Wait through the brief color head-start before stars & sun begin moving in parallel.
+        let celestialDt = dt;
+        if (lagMs > 0) {
+          const used = Math.min(lagMs, dt);
+          lagMs -= used;
+          celestialDt = dt - used;
+        }
+        if (celestialDt > 0) {
+          if (day) {
+            darkMs = Math.max(0, darkMs - celestialDt * (fullNight / 3000));
+          } else {
+            darkMs = Math.min(fullNight, darkMs + celestialDt * (fullNight / 3200));
+          }
+          // Advance sun only east to west (0 -> 1 -> 2, wrap 2 -> 0 below horizon).
+          if (sunU !== day) {
+            const duration = day
+              ? (sunU < 1 ? 3200 : 1200)
+              : (sunU < 1 ? 1300 : 3200);
+            const limit = day ? (sunU < 1 ? 1 : 2) : 2;
+            sunU = Math.min(limit, sunU + celestialDt / duration);
+            if (sunU >= 2) sunU = 0;
+          }
+        }
+
+        // Clouds trail gently into morning and dissolve smoothly into sunset.
+        if (day) {
+          if (colorMix >= 0.25 || sunU > 0.06) {
+            cloudMs = Math.min(fullClouds, cloudMs + dt * 2.2);
+          }
+        } else {
+          cloudMs = Math.max(0, cloudMs - dt * 2.5);
+        }
       }
-      // Keep night text legible while the stars are still visible.
-      const theme = day && phase > 0 ? "day" : "night";
+
+      const theme = colorMix >= 0.5 ? "day" : "night";
       if (root.dataset.scene !== theme) root.dataset.scene = theme;
-      const galaxy = fade(3100, fullNight);
+      const galaxy = fade(2400, fullNight);
       if (previous !== darkMs || !last) {
         document.body.style.setProperty("--galaxy", galaxy);
-        if (!moving || reduced.matches) document.dispatchEvent(new Event("sky-still"));
+        if (instant || darkMs === 0 || darkMs === fullNight || now - lastStarDraw >= 33) {
+          document.dispatchEvent(new Event("sky-still"));
+          lastStarDraw = now;
+        }
       }
-      if (moving && phase > 0) seconds += dt / 1000;
+      if (moving && (colorMix > 0 || sunU > 0)) seconds += dt / 1000;
       for (const canvas of visible) paint(canvas);
       last = now;
-      if (moving && visible.size && (target() || phase || darkMs < fullNight))
+      transitioning =
+        colorMix !== day ||
+        sunU !== day ||
+        darkMs !== (day ? 0 : fullNight) ||
+        cloudMs !== (day ? fullClouds : 0) ||
+        lagMs > 0;
+      if (moving && visible.size && (day || transitioning))
         frame = requestAnimationFrame(tick);
     }
     function tick(now) {
-      if (now - last >= (phase === target() ? 50 : 16)) update(now);
+      if (now - last >= (transitioning ? 16 : 50)) update(now);
       else frame = requestAnimationFrame(tick);
     }
     function sync() {
+      attachCanvases();
       cancelAnimationFrame(frame);
       last = 0;
       update(performance.now());
@@ -406,10 +536,33 @@
         else visible.delete(entry.target);
       sync();
     });
-    for (const canvas of canvases) {
-      resize.observe(canvas);
-      viewport.observe(canvas);
+    const observed = new Set();
+    function attachCanvases() {
+      for (const c of observed) {
+        if (!c.isConnected) {
+          resize.unobserve(c);
+          viewport.unobserve(c);
+          observed.delete(c);
+          visible.delete(c);
+        }
+      }
+      for (const c of document.querySelectorAll(".daylight")) {
+        if (!observed.has(c)) {
+          observed.add(c);
+          resize.observe(c);
+          viewport.observe(c);
+          const rect = c.getBoundingClientRect();
+          if (rect.height > 0 && rect.width > 0) {
+            c.height = 300;
+            c.width = Math.round(300 * rect.width / rect.height);
+            visible.add(c);
+          }
+        }
+      }
     }
+    attachCanvases();
+    sync();
+    document.addEventListener("astro:hydrate", sync, true);
     new MutationObserver(sync).observe(root, { attributes:true, attributeFilter:["data-mode","style"] });
     new MutationObserver(sync).observe(document.body, { attributes:true, attributeFilter:["class"] });
     document.addEventListener("visibilitychange", sync);
