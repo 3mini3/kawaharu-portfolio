@@ -1,0 +1,104 @@
+#bgm-toggle {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  min-width: 44px;
+  min-height: 44px;
+  flex: none;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: #ddeaff;
+  cursor: pointer;
+}
+#bgm-toggle svg {
+  width: 24px;
+  height: 24px;
+  display: block;
+  shape-rendering: crispEdges;
+  filter: none;
+}
+#bgm-toggle:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: -4px;
+}
+#bgm-toggle:hover {
+  background: #87b2dd26;
+  border-radius: 8px;
+}
+#bgm-toggle[aria-pressed="true"] {
+  color: #ffdc9a;
+}
+#bgm-toggle[aria-pressed="false"] .bgm-on,
+#bgm-toggle[aria-pressed="true"] .bgm-off {
+  display: none;
+}
+
+/* Home and non-Cafe pages: aligned immediately left of #scene-mode */
+body:not(.b) > #bgm-toggle {
+  position: fixed;
+  top: 12px;
+  right: 146px;
+  z-index: 4;
+  filter: drop-shadow(0 2px 2px #06133288);
+}
+@media (max-width: 850px) {
+  body:not(.b) > #bgm-toggle {
+    top: 5px;
+    right: 138px;
+  }
+}
+[data-scene="day"] body:not(.b) > #bgm-toggle {
+  color: #fff;
+  filter: drop-shadow(0 2px 2px #0a2542);
+}
+[data-scene="day"] body:not(.b) > #bgm-toggle[aria-pressed="true"] {
+  color: #fff1a8;
+}
+
+/* Cafe / Reading / Posts pages: placed inside <nav> directly left of #scene-mode */
+.b #bgm-toggle {
+  margin-left: auto;
+  color: #c8d6eb;
+}
+.b #bgm-toggle[aria-pressed="true"] {
+  color: #ffdc9a;
+}
+.b #bgm-toggle + #scene-mode {
+  margin-left: 0;
+}
+[data-scene="day"] .b #bgm-toggle {
+  color: #163252;
+}
+[data-scene="day"] .b #bgm-toggle[aria-pressed="true"] {
+  color: var(--accent, #964c2c);
+}
+
+@media (max-width: 480px) {
+  .b nav {
+    width: 92%;
+  }
+  .b nav .brand {
+    gap: 6px;
+    font-size: 12px;
+    white-space: nowrap;
+  }
+  .b nav .brand img {
+    width: 26px;
+  }
+  .b #bgm-toggle + #scene-mode {
+    margin-right: 4px;
+  }
+  .b nav a:last-child {
+    white-space: nowrap;
+    font-size: 13px;
+  }
+}
+@media (max-width: 350px) {
+  .b nav {
+    width: 94%;
+    flex-wrap: wrap;
+    row-gap: 4px;
+  }
+}
