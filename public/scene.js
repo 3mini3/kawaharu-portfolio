@@ -69,9 +69,11 @@
     });
   });
   // One clock for the pole, rotating trails and the painted Milky Way.
-  // Runs in parallel with solar motion after the initial color lead.
   const fullNight = 4600;
-  const lagDuration = 450;
+  const sunriseLag = 450;
+  const ridgeTime = 1900;
+  const sunsetDuration = 2450;
+  const starDelay = 1100;
   let darkMs = root.dataset.scene === "night" ? fullNight : 0;
   function fade(start, end, time = darkMs) {
     const t = Math.min(1, Math.max(0, (time - start) / (end - start)));
@@ -330,7 +332,15 @@
       const cafe = canvas.parentNode.matches(".cafe-scene");
       const desk = canvas.parentNode.matches(".desk");
       const mobile = !desk && !cafe && !canvas.closest(".landscape") && innerWidth <= 850;
-      const easedPhase = easeSun(sunU);
+      // The ridge is cropped differently in each view. Align the last
+      // visible edge of the disc at ~1.9s, then continue below the mountains.
+      const cropped = mobile && !document.body.classList.contains("clear");
+      const ridgePhase = cropped ? 0.64 : desk ? 0.65 : cafe ? 0.81 : 0.74;
+      const sunsetMs = (sunU - 1) * sunsetDuration;
+      const phase = sunU <= 1 ? sunU : sunsetMs <= ridgeTime
+        ? 1 + ridgePhase * sunsetMs / ridgeTime
+        : 1 + ridgePhase + (1 - ridgePhase) * (sunsetMs - ridgeTime) / (sunsetDuration - ridgeTime);
+      const easedPhase = easeSun(phase);
       const { altitude, fraction } = solarPosition(easedPhase, cafe);
       const sunVis = fade(-8.1, -2.5, altitude);
       const colorWarmth = Math.sin(Math.PI * colorMix);
@@ -400,6 +410,7 @@
         const noon = desk ? 51 : cafe ? -20 : mobile ? 30 : 23;
         const y = Math.round(horizon - (horizon - noon) * altitude / 55);
         const radius = desk ? 19 : mobile ? 10 : 12;
+        const red = sunU > 1 ? 1 - fade(12, 33, altitude) : 0;
         ctx.globalAlpha = sunVis;
         const glow = ctx.createRadialGradient(x, y, radius, x, y, radius * 5);
         glow.addColorStop(0, "#fff7b7cc");
@@ -410,7 +421,7 @@
         for (let r = radius + 2; r >= radius; r -= 2) {
           ctx.fillStyle = r > radius
             ? "#ffea9280"
-            : "rgb(255," + Math.round(253 - 8 * discWarmth) + "," + Math.round(224 - 55 * discWarmth) + ")";
+            : "rgb(255," + Math.round(253 - 8 * discWarmth - 108 * red) + "," + Math.round(224 - 55 * discWarmth - 99 * red) + ")";
           for (let i = -r; i <= r; i++) {
             const dx = Math.floor(Math.sqrt((r + 0.35) ** 2 - i * i));
             ctx.fillRect(x - dx, y + i, 2 * dx + 1, 1);
@@ -432,7 +443,6 @@
 
       // 6. Cut out the mountain silhouette so the sun, clouds and stars stay
       //    behind the ridges, then crossfade day-land over night land.png.
-      const cropped = mobile && !document.body.classList.contains("clear");
       const landH = cropped ? 254 : height;
       const landW = mobile ? Math.max(w, Math.round(landH * 1.6)) : w;
       const landX = Math.round((w - landW) * (cropped ? 0.86 : 0.69));
@@ -467,9 +477,9 @@
       const mode = root.dataset.mode;
       const day = mode === "day" ? 1 : 0;
       if (mode !== lastMode) {
-        // Grant full color head-start from settled states; scale down on rapid mid-flight reversals.
+        // Only the stars wait at sunset. Shorten the delay on reversals.
         const settled = day ? 1 - colorMix : colorMix;
-        lagMs = Math.round(lagDuration * Math.min(1, settled * 1.25));
+        lagMs = Math.round((day ? sunriseLag : starDelay) * Math.min(1, settled * 1.25));
         lastMode = mode;
       }
       const instant = forceInstant || !themeMoving;
@@ -480,37 +490,27 @@
         cloudMs = day ? fullClouds : 0;
         lagMs = 0;
       } else {
-        // Color track leads immediately with an identical symmetric ease-out curve in both
-        // directions (~0.80s to midpoint/theme switch, ~2.45s to full atmosphere shift).
-        if (colorMix !== day) {
-          const dist = Math.abs(day - colorMix);
-          const step = dt * (0.18 + 0.62 * dist) / 1000;
-          colorMix = day ? Math.min(1, colorMix + step) : Math.max(0, colorMix - step);
+        if (day) {
+          // Keep the morning ease-out. Sunset holds more twilight at the ridge.
+          colorMix = Math.min(1, colorMix + dt * (0.18 + 0.62 * (1 - colorMix)) / 1000);
+        } else {
+          colorMix = Math.max(0, colorMix - dt / sunsetDuration);
         }
 
-        // Wait through the brief color head-start before stars & sun begin moving in parallel.
-        let celestialDt = dt;
-        if (lagMs > 0) {
-          const used = Math.min(lagMs, dt);
-          lagMs -= used;
-          celestialDt = dt - used;
+        const used = Math.min(lagMs, dt);
+        lagMs -= used;
+        const celestialDt = dt - used;
+        if (day) {
+          darkMs = Math.max(0, darkMs - celestialDt * (fullNight / 3000));
+          if (sunU < 1) sunU = Math.min(1, sunU + celestialDt / 3200);
+          else if (sunU > 1) sunU += celestialDt / 1200;
+        } else {
+          darkMs = Math.min(fullNight, darkMs + celestialDt * (fullNight / (3600 - starDelay)));
+          // An interrupted sunrise retreats below the eastern horizon.
+          if (sunU < 1) sunU = Math.max(0, sunU - dt / sunsetDuration);
+          else sunU += dt / sunsetDuration;
         }
-        if (celestialDt > 0) {
-          if (day) {
-            darkMs = Math.max(0, darkMs - celestialDt * (fullNight / 3000));
-          } else {
-            darkMs = Math.min(fullNight, darkMs + celestialDt * (fullNight / 3200));
-          }
-          // Advance sun only east to west (0 -> 1 -> 2, wrap 2 -> 0 below horizon).
-          if (sunU !== day) {
-            const duration = day
-              ? (sunU < 1 ? 3200 : 1200)
-              : (sunU < 1 ? 1300 : 3200);
-            const limit = day ? (sunU < 1 ? 1 : 2) : 2;
-            sunU = Math.min(limit, sunU + celestialDt / duration);
-            if (sunU >= 2) sunU = 0;
-          }
-        }
+        if (sunU >= 2) sunU = 0;
 
         // Clouds trail gently into morning and dissolve smoothly into sunset.
         if (day) {
