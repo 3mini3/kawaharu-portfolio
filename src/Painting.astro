@@ -11,7 +11,7 @@ const { work } = Astro.props;
       <img src="/museum/land.png" alt="" />
       <canvas class="daylight" width="480" height="300"></canvas>
     </span> :
-    <img class="landscape-cover" src={work.data.cover} alt="" />}
+    <span class="landscape-cover"><img src={work.data.cover} alt="" /></span>}
 </span>
 <script>
   const stars = document.querySelector<HTMLCanvasElement>(".landscape canvas");

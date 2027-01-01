@@ -188,3 +188,26 @@ end
 for _,night in ipairs({false,true}) do
  glass(false,night);glass(true,night)
 end
+
+-- Light falling on the print itself, behind the protective glass.
+-- The upper lip casts a narrow shadow before the pool of light begins.
+for _,night in ipairs({false,true}) do
+ start(160,100)
+ for y=0,99 do for x=0,159 do
+  local u,v=(x-79.5)/80,y/100
+  local dither=((x+y)%2)*.48
+  local dx=night and u or u+.58-v*.35
+  local radius=night and .66+v*.52 or 1.22
+  local falloff=max(0,1-(dx/radius)^2-((v-.03)/(night and .89 or 1.13))^2)
+  local light=(night and 55 or 41)*falloff^2
+  local shade=(night and 37 or 21)*(u^4+v^3)*.65
+  local edge=min(x,159-x)
+  local shadow=max(0,3-y)*22+max(0,2-edge)*14
+  local value=light-shade
+  if shadow>0 then value=-shadow end
+  local k=value<0 and 0x080e23 or (night and 0xffdb94 or 0xfff9db)
+  local alpha=4*floor(abs(value)/4+dither)
+  im:drawPixel(x,y,app.pixelColor.rgba(k>>16,(k>>8)&255,k&255,alpha))
+ end end
+ save(night and "print-night" or "print-day")
+end
