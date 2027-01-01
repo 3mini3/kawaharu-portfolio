@@ -1,7 +1,9 @@
 ---
+import { ClientRouter } from "astro:transitions";
 import "../layout.css";
 import { Sky, Portraits } from "../Controls.jsx";
 import Listing from "../Listing.astro";
+import BgmAudio from "../components/BgmAudio.astro";
 import { listWorks } from "../works";
 import { listPosts } from "../posts";
 const works = (await listWorks()).map(({ id, data }) => ({
@@ -29,6 +31,7 @@ const posts = await listPosts();
     <link rel="stylesheet" href="/scene.css" />
     <link rel="stylesheet" href="/museum/zoom.css" />
     <link rel="stylesheet" href="/bgm.css" />
+    <ClientRouter />
     <script is:inline src="/scene.js"></script>
     <script is:inline defer src="/bgm.js"></script>
   </head>
@@ -76,5 +79,6 @@ const posts = await listPosts();
         </footer>
       </div>
     </main>
+    <BgmAudio />
   </body>
 </html>

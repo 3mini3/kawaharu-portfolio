@@ -113,3 +113,30 @@ body:not(.b)>#scene-mode {
 @media(max-width:850px){
   body:not(.clear) .scene::before {height:calc(var(--profile)*1.44)}
 }
+
+/* Keep links and buttons responsive even while a view transition is animating. */
+::view-transition,
+::view-transition-group(*),
+::view-transition-image-pair(*),
+::view-transition-old(*),
+::view-transition-new(*) {
+  pointer-events: none;
+}
+
+/* Suppress view-transition animations across all pages when reduced motion is preferred. */
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) {
+    animation: none !important;
+  }
+  ::view-transition-old(*) {
+    display: none;
+  }
+}
+
+/* Route programmatic SPA focus cleanly without showing an outline on pointer navigation. */
+h1[tabindex="-1"]:focus:not(:focus-visible),
+main[tabindex="-1"]:focus:not(:focus-visible) {
+  outline: none;
+}

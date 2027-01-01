@@ -12,20 +12,31 @@ export function Sky() {
       document.querySelector(".profile"),
     );
     sky.current = engine;
-    setPlaying(!matchMedia("(prefers-reduced-motion: reduce)").matches);
+    const reduced = matchMedia("(prefers-reduced-motion: reduce)");
+    setPlaying(!reduced.matches);
+    const onReducedChange = () => setPlaying(!reduced.matches);
+    reduced.addEventListener("change", onReducedChange);
     const escape = (e) => {
       if (e.key === "Escape") setClear(false);
     };
     window.addEventListener("keydown", escape);
     return () => {
       engine.destroy();
+      sky.current = null;
+      reduced.removeEventListener("change", onReducedChange);
       window.removeEventListener("keydown", escape);
     };
   }, []);
-  useEffect(() => sky.current.play(playing), [playing]);
+  useEffect(() => sky.current?.play(playing), [playing]);
   useEffect(() => {
     document.body.classList.toggle("clear", clear);
-    document.querySelector("main").inert = clear;
+    const main = document.querySelector("main");
+    if (main) main.inert = clear;
+    return () => {
+      document.body.classList.remove("clear");
+      const currentMain = document.querySelector("main");
+      if (currentMain) currentMain.inert = false;
+    };
   }, [clear]);
   const view = clear ? "情報を表示" : "景色だけを見る";
   const motion = playing ? "アニメーションを停止" : "アニメーションを再生";

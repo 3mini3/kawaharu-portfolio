@@ -1,9 +1,21 @@
 (() => {
+  if (window.__kawaharuSceneInit) return;
+  window.__kawaharuSceneInit = true;
+
   const root = document.documentElement;
   const key = "kawaharu.manualScene";
-  const override = () => new URLSearchParams(location.search).get("scene");
-  function initialScene() {
-    const preview = override();
+  const zoomKey = "kawaharu.paintingTransform";
+  const zoomProps = [
+    "--zoom-wall",
+    "--zoom-painting",
+    "--zoom-view",
+    "--zoom-width",
+    "--zoom-height",
+  ];
+
+  const override = (search = location.search) => new URLSearchParams(search).get("scene");
+  function initialScene(search = location.search) {
+    const preview = override(search);
     if (preview === "day" || preview === "night") return preview;
     try { return sessionStorage.getItem(key) === "day" ? "day" : "night"; }
     catch { return "night"; }
@@ -11,37 +23,40 @@
   const initial = initialScene();
   root.dataset.scene = initial;
   root.dataset.mode = initial;
+
   // Remember each menu independently across the café, home and museum.
   const menus = { day: ["coffee", "tea"], night: ["champagne", "wine"] };
   const drinks = {};
-  function selectDrink(mode, advance = false) {
+  function selectDrink(mode, advance = false, targetRoot = root, search = location.search) {
     const storageKey = key + ".drink." + mode;
     const menu = menus[mode];
     let last = drinks[mode];
     try { last = sessionStorage.getItem(storageKey) ?? last; } catch {}
     const choice = advance && last === menu[0] ? menu[1]
       : !advance && menu.includes(last) ? last : menu[0];
-    root.dataset.drink = drinks[mode] = choice;
-    if (advance || !override()) {
+    targetRoot.dataset.drink = drinks[mode] = choice;
+    if (advance || !override(search)) {
       try { sessionStorage.setItem(storageKey, choice); } catch {}
     }
   }
   selectDrink(initial);
+
   function smoothstep(start, end, value) {
     const t = Math.min(1, Math.max(0, (value - start) / (end - start)));
     return t * t * (3 - 2 * t);
   }
-  function applyTheme(p) {
+  function applyTheme(p, targetRoot = root) {
     const clamped = Math.min(1, Math.max(0, p));
     const ink = smoothstep(0.42, 0.58, clamped);
     const twilight = Math.sin(Math.PI * clamped);
-    root.style.setProperty("--day", clamped.toFixed(4));
-    root.style.setProperty("--day-pct", (clamped * 100).toFixed(2) + "%");
-    root.style.setProperty("--ink-day", ink.toFixed(4));
-    root.style.setProperty("--ink-day-pct", (ink * 100).toFixed(2) + "%");
-    root.style.setProperty("--twilight", twilight.toFixed(4));
+    targetRoot.style.setProperty("--day", clamped.toFixed(4));
+    targetRoot.style.setProperty("--day-pct", (clamped * 100).toFixed(2) + "%");
+    targetRoot.style.setProperty("--ink-day", ink.toFixed(4));
+    targetRoot.style.setProperty("--ink-day-pct", (ink * 100).toFixed(2) + "%");
+    targetRoot.style.setProperty("--twilight", twilight.toFixed(4));
   }
   applyTheme(initial === "day" ? 1 : 0);
+
   // Match the wall to the interpolated landscape bounds, so the oak frame
   // stays attached even when the viewport and the painting have different ratios.
   function paintingTransform() {
@@ -59,7 +74,27 @@
       width: width + "px", height: height + "px",
     });
   }
-  const zoomKey = "kawaharu.paintingTransform";
+
+  function clearZoom() {
+    delete root.dataset.zoom;
+    for (const prop of zoomProps) root.style.removeProperty(prop);
+  }
+
+  function applyZoomGeometry(direction, geometry, transition) {
+    if (!geometry) return;
+    for (const [name, value] of Object.entries(geometry)) {
+      root.style.setProperty("--zoom-" + name, value);
+    }
+    root.dataset.zoom = direction;
+    const finished = transition?.finished;
+    if (finished && typeof finished.finally === "function") {
+      finished.finally(clearZoom);
+    } else {
+      setTimeout(clearZoom, 1500);
+    }
+  }
+
+  // MPA cross-document fallback (used only if a full page load triggers a transition).
   window.addEventListener("pageswap", e => {
     if (!e.viewTransition || !document.querySelector(".museum")) return;
     try { sessionStorage.setItem(zoomKey, paintingTransform()); } catch {}
@@ -69,7 +104,7 @@
     if (!transition || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
     const from = window.navigation?.activation?.from?.url;
     if (!from) return;
-    const entering = new URL(from).pathname === "/";
+    const entering = new URL(from).pathname === "/" && location.pathname.startsWith("/works/");
     const leaving = location.pathname === "/" && new URL(from).pathname.startsWith("/works/");
     if (!entering && !leaving) return;
     let transform;
@@ -77,13 +112,9 @@
     if (!transform) return;
     let geometry;
     try { geometry = JSON.parse(transform); } catch { return; }
-    for (const [name, value] of Object.entries(geometry)) root.style.setProperty("--zoom-" + name, value);
-    root.dataset.zoom = entering ? "out" : "in";
-    transition.finished.finally(() => {
-      delete root.dataset.zoom;
-      for (const name in geometry) root.style.removeProperty("--zoom-" + name);
-    });
+    applyZoomGeometry(entering ? "out" : "in", geometry, transition);
   });
+
   // One clock for the pole, rotating trails and the painted Milky Way.
   const fullNight = 4600;
   const sunriseLag = 450;
@@ -135,8 +166,8 @@
     const { canvas } = ctx;
     const { width: w, height: h } = canvas;
     const inset = canvas.classList.contains("desk-stars");
-    const painting = canvas.parentElement.matches(".landscape");
-    const mobile = canvas.parentElement.matches(".scene") && innerWidth <= 850;
+    const painting = Boolean(canvas.parentElement && canvas.parentElement.matches(".landscape"));
+    const mobile = Boolean(canvas.parentElement && canvas.parentElement.matches(".scene")) && innerWidth <= 850;
     // Keep clear of the controls, the window frame and the books on the desk.
     const deskX = innerWidth > 620 ? 0.47 : 0.65;
     const x = Math.round(w * (inset ? deskX : painting ? 0.79 : mobile ? 0.82 : 0.88));
@@ -239,59 +270,29 @@
     ctx.globalAlpha = 1;
   };
 
-  document.addEventListener("DOMContentLoaded", () => {
-    root.dataset.mode = root.dataset.scene;
-    const museum = document.body.classList.contains("museum");
-    initDaylight(museum);
-    // Keep URL previews local to this visit, without writing a manual preference.
-    const links = document.querySelectorAll(".museum header a, .museum .exhibit, .museum .portal, .museum article footer a, .info [aria-labelledby=works] a");
-    function previewLinks(mode) {
-      for (const link of links) {
-        const url = new URL(link.href);
-        if (mode) url.searchParams.set("scene", mode);
-        else url.searchParams.delete("scene");
-        link.href = url.href;
-      }
+  // Match the coarser Aseprite mountain layers without changing the home sky.
+  window.pixelatePainting = ctx => {
+    const tile = document.createElement("canvas");
+    tile.width = 160;
+    tile.height = 100;
+    const small = tile.getContext("2d");
+    small.imageSmoothingEnabled = false;
+    small.drawImage(ctx.canvas, 0, 0, 160, 100);
+    ctx.clearRect(0, 0, ctx.canvas.width, ctx.canvas.height);
+    ctx.imageSmoothingEnabled = false;
+    ctx.drawImage(tile, 0, 0, ctx.canvas.width, ctx.canvas.height);
+  };
+
+  function paintLandscapeStars() {
+    for (const starsCanvas of document.querySelectorAll(".landscape canvas:not(.daylight)")) {
+      if (!starsCanvas.isConnected) continue;
+      const ctx = starsCanvas.getContext("2d");
+      if (!ctx) continue;
+      window.drawNightSky(ctx, 68, 114, 0);
+      window.pixelatePainting(ctx);
     }
-    if (override()) previewLinks(root.dataset.scene);
-    const button = document.createElement("button");
-    button.id = "scene-mode";
-    button.type = "button";
-    // Pixelarticons 2.4.2, MIT. See pixelarticons-LICENSE.txt.
-    button.innerHTML = '<svg aria-hidden="true" viewBox="0 0 24 24" fill="currentColor"><path class="sun" d="M13 22h-2v-3h2v3Zm-6-3H5v-2h2v2Zm12 0h-2v-2h2v2Zm-4-2H9v-2h6v2Zm-6-2H7V9h2v6Zm8 0h-2V9h2v6ZM5 13H2v-2h3v2Zm17 0h-3v-2h3v2Zm-7-4H9V7h6v2ZM7 7H5V5h2v2Zm12 0h-2V5h2v2Zm-6-2h-2V2h2v3Z"/><path class="moon" d="M18 22H8v-2h10v2ZM8 20H6v-2h2v2Zm12 0h-2v-2h2v2ZM6 18H4v-2h2v2Zm16 0h-2v-4h-2v-2h2v-2h2v8ZM4 16H2V6h2v10Zm14 0h-6v-2h6v2Zm-6-2h-2v-2h2v2Zm-2-2H8V6h2v6ZM6 6H4V4h2v2Zm8-2h-2v2h-2V4H6V2h8v2Z"/></svg>';
-    function show(mode) {
-      root.dataset.mode = mode;
-      button.title = mode === "night" ? "昼に切り替える" : "夜に切り替える";
-      button.setAttribute("aria-label",button.title);
-    }
-    button.addEventListener("click", () => {
-      const next = root.dataset.mode === "night" ? "day" : "night";
-      if (override()) {
-        try { sessionStorage.setItem(key + ".drink." + root.dataset.mode, root.dataset.drink); } catch {}
-      }
-      selectDrink(next, true);
-      show(next);
-      try { sessionStorage.setItem(key,next); } catch {}
-      if (override()) {
-        previewLinks(null);
-        const url = new URL(location.href);
-        url.searchParams.delete("scene");
-        try { history.replaceState(history.state,"",url); } catch {}
-      }
-    });
-    const nav = document.querySelector("body.b nav");
-    if (nav) nav.insertBefore(button,nav.lastElementChild);
-    else document.body.append(button);
-    show(root.dataset.scene);
-    window.addEventListener("pageshow",e=>{
-      if(e.persisted){
-        const next = initialScene();
-        selectDrink(next);
-        show(next);
-        document.dispatchEvent(new Event("scene-snap"));
-      }
-    });
-  });
+  }
+  document.addEventListener("sky-still", paintLandscapeStars);
 
   // day-clouds.png: original gradient, six cumulus cells (240x120),
   // then seven cirrus cells (240x40). Coordinates use the 480x300 artwork.
@@ -367,19 +368,6 @@
     }
   }
 
-  // Match the coarser Aseprite mountain layers without changing the home sky.
-  window.pixelatePainting = ctx => {
-    const tile = document.createElement("canvas");
-    tile.width = 160;
-    tile.height = 100;
-    const small = tile.getContext("2d");
-    small.imageSmoothingEnabled = false;
-    small.drawImage(ctx.canvas, 0, 0, 160, 100);
-    ctx.clearRect(0, 0, ctx.canvas.width, ctx.canvas.height);
-    ctx.imageSmoothingEnabled = false;
-    ctx.drawImage(tile, 0, 0, ctx.canvas.width, ctx.canvas.height);
-  };
-
   function easeSun(u) {
     if (u <= 1) return 0.4 * u + 0.6 * u * u * (3 - 2 * u);
     const v = u - 1;
@@ -396,8 +384,19 @@
     });
   }
 
-  function initDaylight(museum) {
+  function createDaylightController() {
     let image = null, land = null, loadingAssets = false;
+    let attached = false;
+    const reduced = matchMedia("(prefers-reduced-motion: reduce)");
+    const target = () => root.dataset.mode === "day" ? 1 : 0;
+    let lastMode = root.dataset.mode;
+    let sunU = target(), colorMix = target(), lagMs = 0;
+    let cloudMs = target() ? fullClouds : 0;
+    let seconds = 0, last = 0, lastStarDraw = 0, frame = 0, transitioning = false;
+    const visible = new Set();
+    const observed = new Set();
+    let lastSkyState = root.style.getPropertyValue("--sky-state");
+
     function ensureAssets() {
       if (image || loadingAssets) return;
       if (!document.querySelector(".daylight")) return;
@@ -408,19 +407,14 @@
       ]).then(([img, lnd]) => {
         image = img;
         land = lnd;
-        sync();
+        if (attached) sync();
       }).catch(() => { loadingAssets = false; });
     }
-    const reduced = matchMedia("(prefers-reduced-motion: reduce)");
-    const target = () => root.dataset.mode === "day" ? 1 : 0;
-    let lastMode = root.dataset.mode;
-    let sunU = target(), colorMix = target(), lagMs = 0;
-    let cloudMs = target() ? fullClouds : 0;
-    let seconds = 0, last = 0, lastStarDraw = 0, frame, transitioning = false;
-    const visible = new Set();
+
     function paint(canvas) {
-      if (!image || !land) return;
+      if (!image || !land || !canvas.isConnected || !canvas.parentNode) return;
       const w = canvas.width, h = canvas.height;
+      if (!w || !h) return;
       const ctx = canvas.getContext("2d");
       const cafe = canvas.parentNode.matches(".cafe-scene");
       const desk = canvas.parentNode.matches(".desk");
@@ -478,7 +472,7 @@
       //    in parallel with the rising or setting sun.
       const skyCover = 1 - (1 - colorMix) * (1 - duskAlpha);
       if (darkMs > 0 && skyCover > 0.01) {
-        const starCanvas = canvas.parentNode.querySelector("canvas:not(.daylight):not(#steam):not(#small-steam)");
+        const starCanvas = canvas.parentNode.querySelector("canvas:not(.daylight):not(#steam):not(#small-steam):not(#counter)");
         if (starCanvas && starCanvas.width && starCanvas.height) {
           const dr = canvas.getBoundingClientRect();
           const sr = starCanvas.getBoundingClientRect();
@@ -561,6 +555,8 @@
     }
 
     function update(now, forceInstant = false) {
+      if (!attached || !document.body) return;
+      const museum = document.body.classList.contains("museum");
       const state = root.style.getPropertyValue("--sky-state");
       const pausedByUser = !museum && state === "paused";
       const themeMoving = !document.hidden && !reduced.matches && !pausedByUser;
@@ -641,18 +637,18 @@
       if (themeMoving && (transitioning || (day && ambientMoving)))
         frame = requestAnimationFrame(tick);
     }
+
     function tick(now) {
+      if (!attached) {
+        frame = 0;
+        return;
+      }
       if (now - last >= (transitioning ? 16 : 50)) update(now);
       else frame = requestAnimationFrame(tick);
     }
-    function sync(forceInstant = false) {
-      attachCanvases();
-      ensureAssets();
-      cancelAnimationFrame(frame);
-      last = 0;
-      update(performance.now(), forceInstant === true);
-    }
+
     const resize = new ResizeObserver(entries => {
+      if (!attached) return;
       for (const { target: canvas, contentRect: rect } of entries) {
         if (!rect.height) continue;
         canvas.height = 300;
@@ -661,12 +657,13 @@
       sync();
     });
     const viewport = new IntersectionObserver(entries => {
+      if (!attached) return;
       for (const entry of entries)
         if (entry.isIntersecting) visible.add(entry.target);
         else visible.delete(entry.target);
       sync();
     });
-    const observed = new Set();
+
     function attachCanvases() {
       for (const c of observed) {
         if (!c.isConnected) {
@@ -690,22 +687,253 @@
         }
       }
     }
-    let lastSkyState = root.style.getPropertyValue("--sky-state");
-    attachCanvases();
-    ensureAssets();
-    sync(true);
-    document.addEventListener("astro:hydrate", () => sync(), true);
-    document.addEventListener("scene-snap", () => sync(true));
-    new MutationObserver(records => {
+
+    function sync(forceInstant = false) {
+      if (!attached) return;
+      attachCanvases();
+      ensureAssets();
+      cancelAnimationFrame(frame);
+      frame = 0;
+      last = 0;
+      update(performance.now(), forceInstant === true);
+    }
+
+    const rootObserver = new MutationObserver(records => {
+      if (!attached) return;
       const skyState = root.style.getPropertyValue("--sky-state");
       const modeChanged = records.some(r => r.attributeName === "data-mode");
       if (modeChanged || skyState !== lastSkyState) {
         lastSkyState = skyState;
         sync();
       }
-    }).observe(root, { attributes:true, attributeFilter:["data-mode","style"] });
-    new MutationObserver(() => sync()).observe(document.body, { attributes:true, attributeFilter:["class"] });
+    });
+    rootObserver.observe(root, { attributes: true, attributeFilter: ["data-mode", "style"] });
+
+    const bodyObserver = new MutationObserver(() => {
+      if (attached) sync();
+    });
+
+    document.addEventListener("astro:hydrate", () => sync(), true);
+    document.addEventListener("scene-snap", () => sync(true));
     document.addEventListener("visibilitychange", () => sync());
     reduced.addEventListener("change", () => sync());
+
+    return {
+      getColorMix: () => colorMix,
+      sync,
+      detach() {
+        attached = false;
+        cancelAnimationFrame(frame);
+        frame = 0;
+        for (const c of observed) {
+          resize.unobserve(c);
+          viewport.unobserve(c);
+        }
+        observed.clear();
+        visible.clear();
+        bodyObserver.disconnect();
+      },
+      attach(forceInstant = false) {
+        attached = true;
+        bodyObserver.disconnect();
+        if (document.body) {
+          bodyObserver.observe(document.body, { attributes: true, attributeFilter: ["class"] });
+        }
+        lastSkyState = root.style.getPropertyValue("--sky-state");
+        if (forceInstant) lastMode = root.dataset.mode;
+        sync(forceInstant);
+      },
+    };
+  }
+
+  let daylight = null;
+  let pendingZoom = null;
+  let pendingSnap = false;
+  let didClientNavigate = false;
+
+  function ensureDaylight() {
+    if (!daylight) daylight = createDaylightController();
+    return daylight;
+  }
+
+  function showModeOnButton(button, mode) {
+    root.dataset.mode = mode;
+    if (!button) return;
+    button.title = mode === "night" ? "昼に切り替える" : "夜に切り替える";
+    button.setAttribute("aria-label", button.title);
+  }
+
+  function mountPageUI() {
+    if (!document.body) return;
+    const mode = root.dataset.mode || root.dataset.scene || initialScene();
+    root.dataset.mode = mode;
+
+    // Keep URL previews local to this visit, without writing a manual preference.
+    const links = document.querySelectorAll(
+      ".museum header a, .museum .exhibit, .museum .portal, .museum article footer a, .info [aria-labelledby=works] a"
+    );
+    function previewLinks(previewMode) {
+      for (const link of links) {
+        const url = new URL(link.href);
+        if (previewMode) url.searchParams.set("scene", previewMode);
+        else url.searchParams.delete("scene");
+        link.href = url.href;
+      }
+    }
+    if (override()) previewLinks(root.dataset.scene);
+
+    let button = document.getElementById("scene-mode");
+    if (!button) {
+      button = document.createElement("button");
+      button.id = "scene-mode";
+      button.type = "button";
+      // Pixelarticons 2.4.2, MIT. See pixelarticons-LICENSE.txt.
+      button.innerHTML =
+        '<svg aria-hidden="true" viewBox="0 0 24 24" fill="currentColor">' +
+        '<path class="sun" d="M13 22h-2v-3h2v3Zm-6-3H5v-2h2v2Zm12 0h-2v-2h2v2Zm-4-2H9v-2h6v2Zm-6-2H7V9h2v6Zm8 0h-2V9h2v6ZM5 13H2v-2h3v2Zm17 0h-3v-2h3v2Zm-7-4H9V7h6v2ZM7 7H5V5h2v2Zm12 0h-2V5h2v2Zm-6-2h-2V2h2v3Z"/>' +
+        '<path class="moon" d="M18 22H8v-2h10v2ZM8 20H6v-2h2v2Zm12 0h-2v-2h2v2ZM6 18H4v-2h2v2Zm16 0h-2v-4h-2v-2h2v-2h2v8ZM4 16H2V6h2v10Zm14 0h-6v-2h6v2Zm-6-2h-2v-2h2v2Zm-2-2H8V6h2v6ZM6 6H4V4h2v2Zm8-2h-2v2h-2V4H6V2h8v2Z"/>' +
+        "</svg>";
+      button.addEventListener("click", () => {
+        const next = root.dataset.mode === "night" ? "day" : "night";
+        if (override()) {
+          try { sessionStorage.setItem(key + ".drink." + root.dataset.mode, root.dataset.drink); } catch {}
+        }
+        selectDrink(next, true);
+        showModeOnButton(button, next);
+        try { sessionStorage.setItem(key, next); } catch {}
+        if (override()) {
+          previewLinks(null);
+          const url = new URL(location.href);
+          url.searchParams.delete("scene");
+          try { history.replaceState(history.state, "", url); } catch {}
+        }
+      });
+      const nav = document.querySelector("body.b nav");
+      if (nav) nav.insertBefore(button, nav.lastElementChild);
+      else document.body.append(button);
+    }
+    showModeOnButton(button, mode);
+  }
+
+  function routeFocusAfterNavigation() {
+    if (location.hash) return;
+    const target = document.querySelector("main h1, h1, main");
+    if (!(target instanceof HTMLElement)) return;
+    if (!target.hasAttribute("tabindex")) target.setAttribute("tabindex", "-1");
+    target.focus({ preventScroll: true });
+  }
+
+  // SPA View Transition lifecycle (Astro ClientRouter)
+  document.addEventListener("astro:before-swap", (e) => {
+    clearZoom();
+    pendingZoom = null;
+
+    const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const fromPath = e.from?.pathname || location.pathname;
+    const toPath = e.to?.pathname || "";
+    const entering = fromPath === "/" && toPath.startsWith("/works/");
+    const leaving = toPath === "/" && fromPath.startsWith("/works/");
+    if (!reducedMotion && e.viewTransition && (entering || leaving)) {
+      let geometry = null;
+      if (leaving) {
+        const raw = paintingTransform();
+        if (raw) {
+          try { geometry = JSON.parse(raw); } catch {}
+        }
+      }
+      pendingZoom = {
+        direction: entering ? "out" : "in",
+        geometry,
+        viewTransition: e.viewTransition,
+      };
+    }
+
+    const nextRoot = e.newDocument.documentElement;
+    const nextBody = e.newDocument.body;
+    const fromOverride = override(e.from?.search || location.search);
+    const toOverride = override(e.to?.search || "");
+
+    if (toOverride === "day" || toOverride === "night") {
+      nextRoot.dataset.scene = toOverride;
+      nextRoot.dataset.mode = toOverride;
+      selectDrink(toOverride, false, nextRoot, e.to?.search || "");
+      applyTheme(toOverride === "day" ? 1 : 0, nextRoot);
+      if (nextBody) nextBody.style.setProperty("--galaxy", toOverride === "day" ? "0" : "1");
+      pendingSnap = true;
+    } else if (fromOverride === "day" || fromOverride === "night") {
+      const saved = initialScene("");
+      nextRoot.dataset.scene = saved;
+      nextRoot.dataset.mode = saved;
+      selectDrink(saved, false, nextRoot, "");
+      applyTheme(saved === "day" ? 1 : 0, nextRoot);
+      if (nextBody) nextBody.style.setProperty("--galaxy", saved === "day" ? "0" : "1");
+      pendingSnap = true;
+    } else {
+      const curScene = root.dataset.scene || initialScene();
+      const curMode = root.dataset.mode || curScene;
+      const mix = daylight ? daylight.getColorMix() : (curScene === "day" ? 1 : 0);
+      nextRoot.dataset.scene = curScene;
+      nextRoot.dataset.mode = curMode;
+      if (root.dataset.drink) nextRoot.dataset.drink = root.dataset.drink;
+      else selectDrink(curMode, false, nextRoot, "");
+      applyTheme(mix, nextRoot);
+      if (nextBody) nextBody.style.setProperty("--galaxy", String(fade(2400, fullNight)));
+      pendingSnap = false;
+    }
+
+    if (daylight) daylight.detach();
+  });
+
+  document.addEventListener("astro:after-swap", () => {
+    didClientNavigate = true;
+    mountPageUI();
+    ensureDaylight().attach(pendingSnap);
+    pendingSnap = false;
+    paintLandscapeStars();
+
+    if (pendingZoom) {
+      const { direction, viewTransition } = pendingZoom;
+      let { geometry } = pendingZoom;
+      pendingZoom = null;
+      if (direction === "out" && !geometry) {
+        const raw = paintingTransform();
+        if (raw) {
+          try { geometry = JSON.parse(raw); } catch {}
+        }
+      }
+      if (geometry) {
+        applyZoomGeometry(direction, geometry, viewTransition);
+      }
+    }
+  });
+
+  document.addEventListener("astro:page-load", () => {
+    mountPageUI();
+    ensureDaylight().sync(false);
+    paintLandscapeStars();
+    if (didClientNavigate) {
+      didClientNavigate = false;
+      routeFocusAfterNavigation();
+    }
+  });
+
+  window.addEventListener("pageshow", (e) => {
+    if (!e.persisted) return;
+    const next = initialScene();
+    selectDrink(next);
+    showModeOnButton(document.getElementById("scene-mode"), next);
+    document.dispatchEvent(new Event("scene-snap"));
+  });
+
+  function initInitialPage() {
+    mountPageUI();
+    ensureDaylight().attach(true);
+    paintLandscapeStars();
+  }
+
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", initInitialPage, { once: true });
+  } else {
+    initInitialPage();
   }
 })();

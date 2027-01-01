@@ -1,9 +1,9 @@
-@view-transition { navigation: auto; }
-
 @media (prefers-reduced-motion: no-preference) {
+  @view-transition { navigation: auto; }
   .scene, .landscape { view-transition-name: mountain; }
   body:has(.scene) main { view-transition-name: profile; }
-  ::view-transition-group(mountain) {
+  [data-zoom]::view-transition-group(mountain),
+  :root:has(.landscape)::view-transition-group(mountain) {
     animation-duration: 1.25s;
     animation-timing-function: cubic-bezier(.62,0,.16,1);
     z-index: 1;
@@ -14,7 +14,10 @@
     image-rendering: pixelated;
   }
   ::view-transition-group(profile) { z-index: 2; }
-  ::view-transition-new(profile) { animation-delay: .95s; animation-fill-mode: backwards; }
+  [data-zoom=in]::view-transition-new(profile) {
+    animation-delay: .95s;
+    animation-fill-mode: backwards;
+  }
 }
 @media (prefers-reduced-motion: reduce) {
   ::view-transition-group(*), ::view-transition-old(*), ::view-transition-new(*) {

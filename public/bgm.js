@@ -2,6 +2,7 @@
   if (window.__kawaharuBgmInit) return;
   window.__kawaharuBgmInit = true;
 
+  const AUDIO_ID = "site-bgm-audio";
   const SRC = "/audio/infp.mp3";
   const KEY_ENABLED = "kawaharu.bgm.enabled";
   const KEY_TIME = "kawaharu.bgm.time";
@@ -9,10 +10,12 @@
   const FADE_IN_MS = 600;
   const FADE_OUT_MS = 350;
 
+  const boundAudios = new WeakSet();
   let audio = null;
   let button = null;
   let fadeFrame = 0;
   let fadeToken = 0;
+  let fadingOut = false;
   let pendingResume = false;
   let lastSavedAt = 0;
   let gestureBound = false;
@@ -93,13 +96,14 @@
     button.title = active ? "BGMを停止" : "BGMを再生";
   }
 
-  function ensureAudio() {
-    if (audio) return audio;
-    const el = new Audio();
-    el.loop = true;
-    el.preload = "none";
-    el.src = SRC;
-    setVolumeSafe(el, 0);
+  function isActivelyPlaying() {
+    return Boolean(audio && !audio.paused && !fadingOut);
+  }
+
+  function bindAudioEvents(el) {
+    if (boundAudios.has(el)) return;
+    boundAudios.add(el);
+    if (el.paused) setVolumeSafe(el, 0);
     el.addEventListener("timeupdate", () => {
       const now = performance.now();
       if (now - lastSavedAt >= 1000 && !el.paused) {
@@ -109,8 +113,28 @@
     });
     el.addEventListener("pause", () => {
       writeTime(el.currentTime);
+      if (!fadingOut) setPressed(false);
     });
+    el.addEventListener("play", () => {
+      if (!fadingOut) setPressed(true);
+    });
+  }
+
+  function ensureAudio() {
+    const persisted = document.getElementById(AUDIO_ID);
+    if (persisted instanceof HTMLAudioElement) {
+      audio = persisted;
+      bindAudioEvents(audio);
+      return audio;
+    }
+    if (audio) return audio;
+    const el = new Audio();
+    el.id = AUDIO_ID;
+    el.loop = true;
+    el.preload = "none";
+    el.src = SRC;
     audio = el;
+    bindAudioEvents(audio);
     return el;
   }
 
@@ -140,7 +164,7 @@
       removeGestureListeners();
       return;
     }
-    startPlayback(readTime());
+    startPlayback(audio && audio.currentTime > 0 ? null : readTime());
   }
 
   function addGestureListeners() {
@@ -159,6 +183,7 @@
 
   function startPlayback(restoreTime) {
     const el = ensureAudio();
+    fadingOut = false;
     const isFresh = el.paused;
     if (isFresh) {
       setVolumeSafe(el, 0);
@@ -203,50 +228,69 @@
     const el = audio;
     writeTime(el.currentTime);
     if (el.paused) {
+      fadingOut = false;
       cancelFade();
       setVolumeSafe(el, 0);
       return;
     }
+    fadingOut = true;
     fadeTo(el, 0, FADE_OUT_MS, () => {
       el.pause();
+      fadingOut = false;
       writeTime(el.currentTime);
     });
   }
 
-  function mount() {
-    if (document.getElementById("bgm-toggle")) return;
-    button = document.createElement("button");
-    button.id = "bgm-toggle";
-    button.type = "button";
-    button.setAttribute("aria-label", "BGM");
-    button.setAttribute("aria-pressed", "false");
-    button.title = "BGMを再生";
+  function createToggleButton() {
+    const el = document.createElement("button");
+    el.id = "bgm-toggle";
+    el.type = "button";
+    el.setAttribute("aria-label", "BGM");
+    el.setAttribute("aria-pressed", "false");
+    el.title = "BGMを再生";
     // Pixelarticons 2.4.2 (volume-2 / volume-x), MIT. See pixelarticons-LICENSE.txt.
-    button.innerHTML =
+    el.innerHTML =
       '<svg aria-hidden="true" viewBox="0 0 24 24" fill="currentColor">' +
       '<path class="bgm-on" d="M13 22h-2v-2H9v-2h2V6H9V4h2V2h2v20Zm-4-4H7v-2h2v2Zm10 0h-4v-2h4v2ZM7 10H5v4h2v2H3V8h4v2Zm14 6h-2V8h2v8Zm-4-2h-2v-4h2v4ZM9 8H7V6h2v2Zm10 0h-4V6h4v2Z"/>' +
       '<path class="bgm-off" d="M13 22h-2v-2H9v-2h2V6H9V4h2V2h2v20Zm-4-4H7v-2h2v2Zm-2-8H5v4h2v2H3V8h4v2Zm10.001 5.224h-2v-2H17v-2h-1.999v-2h2v2H19v2h-1.999v2Zm3.999 0h-2v-2h2v2Zm0-4h-2v-2h2v2ZM9 8H7V6h2v2Z"/>' +
       "</svg>";
 
-    button.addEventListener("click", () => {
-      const active = button.getAttribute("aria-pressed") === "true";
+    el.addEventListener("click", () => {
+      const active = el.getAttribute("aria-pressed") === "true";
       if (active) {
         stopPlayback(true);
       } else {
         writeEnabled(true);
-        startPlayback(audio ? null : readTime());
+        const target = ensureAudio();
+        startPlayback(target.currentTime > 0 ? null : readTime());
       }
     });
+    return el;
+  }
 
-    const nav = document.querySelector("body.b nav");
-    if (nav) {
-      nav.insertBefore(button, nav.querySelector("#scene-mode") || nav.lastElementChild);
+  function mount() {
+    ensureAudio();
+
+    const existing = document.getElementById("bgm-toggle");
+    if (existing instanceof HTMLButtonElement) {
+      button = existing;
     } else {
-      document.body.append(button);
+      button = createToggleButton();
+      const nav = document.querySelector("body.b nav");
+      if (nav) {
+        nav.insertBefore(button, nav.querySelector("#scene-mode") || nav.lastElementChild);
+      } else {
+        document.body.append(button);
+      }
     }
 
-    if (readEnabled()) {
-      startPlayback(readTime());
+    if (isActivelyPlaying()) {
+      // Keep the persisted <audio> running untouched across SPA navigation.
+      setPressed(true);
+    } else if (!fadingOut && readEnabled() && !pendingResume) {
+      startPlayback(audio && audio.currentTime > 0 ? null : readTime());
+    } else {
+      setPressed(false);
     }
   }
 
@@ -260,8 +304,13 @@
 
   window.addEventListener("pageshow", (event) => {
     if (!event.persisted) return;
+    ensureAudio();
     if (readEnabled()) {
-      if (!audio || audio.paused) startPlayback(readTime());
+      if (!audio || audio.paused) {
+        startPlayback(audio && audio.currentTime > 0 ? null : readTime());
+      } else {
+        setPressed(true);
+      }
     } else if (audio && !audio.paused) {
       stopPlayback(false);
     } else {
@@ -271,8 +320,16 @@
     }
   });
 
+  document.addEventListener("astro:after-swap", () => {
+    mount();
+  });
+
+  document.addEventListener("astro:page-load", () => {
+    mount();
+  });
+
   if (document.readyState === "loading") {
-    document.addEventListener("DOMContentLoaded", mount, { once: true });
+    document.addEventListener("DOMContentLoaded", () => mount(), { once: true });
   } else {
     mount();
   }

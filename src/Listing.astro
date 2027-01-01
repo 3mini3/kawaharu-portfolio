@@ -45,28 +45,33 @@ const heading = id.toUpperCase();
 )}
 <script>
   const size = 3;
-  for (const section of document.querySelectorAll(".info section")) {
-    const rows = Array.from(
-      section.querySelectorAll<HTMLAnchorElement>(".row"),
-    );
-    if (rows.length <= size) continue;
-    let count = size;
-    rows.slice(size).forEach((row) => (row.hidden = true));
-    const more = document.createElement("button");
-    more.type = "button";
-    more.className = "more";
-    more.textContent = "もっと見る";
-    more.setAttribute(
-      "aria-label",
-      section.querySelector("h2")!.textContent + "をもっと見る",
-    );
-    more.onclick = () => {
-      const next = rows.slice(count, count + size);
-      next.forEach((row) => (row.hidden = false));
-      count += next.length;
-      next[0].focus({ preventScroll: true });
-      if (count === rows.length) more.remove();
-    };
-    section.append(more);
+  function initListings() {
+    for (const section of document.querySelectorAll(".info section")) {
+      if (section.querySelector(".more")) continue;
+      const rows = Array.from(
+        section.querySelectorAll<HTMLAnchorElement>(".row"),
+      );
+      if (rows.length <= size) continue;
+      let count = size;
+      rows.slice(size).forEach((row) => (row.hidden = true));
+      const more = document.createElement("button");
+      more.type = "button";
+      more.className = "more";
+      more.textContent = "もっと見る";
+      more.setAttribute(
+        "aria-label",
+        section.querySelector("h2")!.textContent + "をもっと見る",
+      );
+      more.onclick = () => {
+        const next = rows.slice(count, count + size);
+        next.forEach((row) => (row.hidden = false));
+        count += next.length;
+        next[0].focus({ preventScroll: true });
+        if (count === rows.length) more.remove();
+      };
+      section.append(more);
+    }
   }
+  initListings();
+  document.addEventListener("astro:page-load", initListings);
 </script>

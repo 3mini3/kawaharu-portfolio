@@ -68,57 +68,72 @@ function drawLaptop(g, desktop, counter, seconds) {
 
 function createSky(canvas) {
   const ctx = canvas.getContext("2d");
+  const control = document.querySelector("#motion");
+  const steamEl = document.querySelector("#steam");
+  const smallEl = document.querySelector("#small-steam");
+  const scene = document.querySelector(".cafe-scene");
+  const desk = document.querySelector(".desk");
+  const insetEl = desk ? desk.querySelector(".desk-stars") : null;
+  const note = document.querySelector(".agent-note");
+  const counterEl = document.querySelector("#counter");
+  if (!ctx || !control || !steamEl || !smallEl || !scene || !desk || !insetEl || !note || !counterEl) {
+    return;
+  }
+
   const phi = (Math.sqrt(5) - 1) / 2,
     tau = Math.PI * 2;
-  let w,
-    h,
-    cx,
-    cy,
+  let w = 0,
+    h = 0,
+    cx = 0,
+    cy = 0,
     phase = 0,
     last = 0,
-    request,
+    request = 0,
     playing = false;
+
+  const listeners = new AbortController();
+  const { signal } = listeners;
+
   function resize() {
+    if (signal.aborted || !canvas.isConnected) return;
     const scale = Math.max(1.6, innerHeight / 300, innerWidth / 540);
     w = canvas.width = Math.round(innerWidth / scale);
     h = canvas.height = Math.round(innerHeight / scale);
 
     if (innerWidth <= 900) return;
+    const nav = document.querySelector("nav");
+    if (!nav || !nav.parentElement) return;
     const x =
-      (document.querySelector("nav").parentElement.getBoundingClientRect()
-        .left *
-        0.51) /
-      innerWidth;
+      (nav.parentElement.getBoundingClientRect().left * 0.51) / innerWidth;
 
     const y = 1 - phi - 42 / 300;
     cx = Math.floor(w * x);
     cy = Math.floor(h * y);
   }
   function draw() {
+    if (signal.aborted || !canvas.isConnected) return;
     window.drawNightSky(ctx, cx, cy, phase);
   }
-  const control = document.querySelector("#motion");
   const reduced = matchMedia("(prefers-reduced-motion: reduce)");
   const wide = matchMedia("(min-width: 901px)");
-  const steam = document.querySelector("#steam").getContext("2d");
-  const small = document.querySelector("#small-steam").getContext("2d");
-  const scene = document.querySelector(".cafe-scene");
-  const desk = document.querySelector(".desk");
-  const inset = desk.querySelector(".desk-stars").getContext("2d");
+  const steam = steamEl.getContext("2d");
+  const small = smallEl.getContext("2d");
+  const inset = insetEl.getContext("2d");
   let seconds = 0;
   let visible = true;
-  const note = document.querySelector(".agent-note");
   let agentTime = 0;
   let nextNote = 5;
   let hideAt = 0;
 
   function updateNote() {
+    if (signal.aborted || !note.isConnected) return;
     if (agentTime >= nextNote) {
       // Completions occur at 5, 8, 11 … seconds. Skip several between notices.
       const completed = Math.floor((agentTime - 5) / 3);
       const agent = agents[completed % agents.length];
       note.style.setProperty("--agent", agent.color);
-      note.querySelector("span").textContent = agent.message;
+      const span = note.querySelector("span");
+      if (span) span.textContent = agent.message;
       note.hidden = false;
       hideAt = agentTime + 3.5;
       nextNote = 5 + 3 * (completed + 5 + Math.floor(Math.random() * 5));
@@ -127,18 +142,21 @@ function createSky(canvas) {
     }
   }
 
-  const listeners = new AbortController();
-  const { signal } = listeners;
   const service = createService(steam, small, wide, signal, (g, desktop, backdrop) => {
     drawLaptop(g, desktop, backdrop, agentTime);
   });
   function paint() {
+    if (signal.aborted || !canvas.isConnected) return;
     phase = (seconds * tau) / 96;
     if (wide.matches) draw();
-    else window.drawNightSky(inset, 169, 38, phase);
+    else if (inset && inset.canvas.isConnected) window.drawNightSky(inset, 169, 38, phase);
     service.paint(seconds);
   }
   function tick(now) {
+    if (signal.aborted || !canvas.isConnected) {
+      request = 0;
+      return;
+    }
     if (!last || now - last >= 50) {
       if (last) {
         seconds += Math.min(100, now - last) / 1000;
@@ -152,24 +170,32 @@ function createSky(canvas) {
     request = requestAnimationFrame(tick);
   }
   function sync() {
+    if (signal.aborted || !canvas.isConnected) return;
     document.documentElement.style.setProperty("--sky-state", playing ? "running" : "paused");
     service.motion(playing && !document.hidden && !reduced.matches && (wide.matches || visible));
     cancelAnimationFrame(request);
+    request = 0;
     last = 0;
     const label = playing ? "アニメーションを停止" : "アニメーションを再生";
     control.setAttribute("aria-label", label);
     control.title = label;
-    control
-      .querySelector("path")
-      .setAttribute(
+    const path = control.querySelector("path");
+    if (path) {
+      path.setAttribute(
         "d",
-        playing ? "M10 20H4V4h6v16Zm8-16v16h-6V4h6Zm-4 2v12h2V6h-2ZM6 18h2V6H6v12Z" : "M15 11h-2V9h2zm0 4h-2v-2h2zm-2 2h-2v-2h2zm0-8h-2V7h2zm-2-2H9V5h2zM9 21H7V3h2zm6-8h2v-2h-2zm-6 4h2v2H9z",
+        playing
+          ? "M10 20H4V4h6v16Zm8-16v16h-6V4h6Zm-4 2v12h2V6h-2ZM6 18h2V6H6v12Z"
+          : "M15 11h-2V9h2zm0 4h-2v-2h2zm-2 2h-2v-2h2zm0-8h-2V7h2zm-2-2H9V5h2zM9 21H7V3h2zm6-8h2v-2h-2zm-6 4h2v2H9z",
       );
-    if (playing && !document.hidden && (wide.matches || visible))
+    }
+    if (playing && !document.hidden && (wide.matches || visible)) {
       request = requestAnimationFrame(tick);
-    else note.hidden = true;
+    } else {
+      note.hidden = true;
+    }
   }
   function layout() {
+    if (signal.aborted || !canvas.isConnected) return;
     (wide.matches ? scene.parentNode : desk).append(control);
     resize();
     paint();
@@ -193,7 +219,7 @@ function createSky(canvas) {
   wide.addEventListener("change", layout, { signal });
   const observer = new IntersectionObserver(([entry]) => {
     visible = entry.isIntersecting;
-    if (!listeners.signal.aborted && !wide.matches) sync();
+    if (!signal.aborted && !wide.matches) sync();
   });
   observer.observe(desk);
   document.addEventListener("sky-still", paint, { signal });
@@ -202,6 +228,7 @@ function createSky(canvas) {
     listeners.abort();
     observer.disconnect();
     cancelAnimationFrame(request);
+    request = 0;
     control.onclick = null;
   }, { once: true });
 }
@@ -212,6 +239,10 @@ function mountCafe() {
   canvas.dataset.mounted = "true";
   createSky(canvas);
 }
-document.addEventListener("astro:page-load", mountCafe);
-mountCafe();
 
+if (!window.__kawaharuCafeInit) {
+  window.__kawaharuCafeInit = true;
+  document.addEventListener("astro:after-swap", mountCafe);
+  document.addEventListener("astro:page-load", mountCafe);
+}
+mountCafe();

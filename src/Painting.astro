@@ -13,15 +13,3 @@ const { work } = Astro.props;
     </span> :
     <span class="landscape-cover"><img src={work.data.cover} alt="" /></span>}
 </span>
-<script>
-  const stars = document.querySelector<HTMLCanvasElement>(".landscape canvas");
-  if (stars) {
-    const paint = () => {
-      const ctx = stars.getContext("2d")!;
-      (window as any).drawNightSky(ctx, 68, 114, 0);
-      (window as any).pixelatePainting(ctx);
-    };
-    paint();
-    document.addEventListener("sky-still", paint);
-  }
-</script>

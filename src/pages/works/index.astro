@@ -26,28 +26,59 @@ const bays = Array.from({ length: Math.ceil(works.length / 4) }, (_, i) =>
   </nav>
 </Museum>
 <script>
-  const gallery = document.querySelector<HTMLElement>(".gallery")!;
-  const [prev, next] = document.querySelectorAll("nav button");
-  const counter = document.querySelector("output")!;
-  const page = () => Math.round(gallery.scrollLeft / gallery.clientWidth);
-  function update() {
-    const count = Math.round(gallery.scrollWidth / gallery.clientWidth);
-    const index = page();
-    prev.hidden = next.hidden = count <= 1;
-    prev.disabled = index === 0;
-    next.disabled = index >= count - 1;
-    counter.value = [index + 1, count].map(n => String(n).padStart(2, "0")).join(" / ");
+  let cleanupGallery: (() => void) | null = null;
+
+  function teardownGallery() {
+    if (cleanupGallery) {
+      cleanupGallery();
+      cleanupGallery = null;
+    }
   }
-  function step(delta: number) {
-    gallery.scrollTo({ left: (page() + delta) * gallery.clientWidth });
+
+  function initGallery() {
+    teardownGallery();
+    const gallery = document.querySelector<HTMLElement>(".gallery");
+    const buttons = document.querySelectorAll<HTMLButtonElement>("nav button");
+    const counter = document.querySelector<HTMLOutputElement>("output");
+    if (!gallery || buttons.length < 2 || !counter) return;
+    const [prev, next] = buttons;
+    const page = () =>
+      gallery.clientWidth ? Math.round(gallery.scrollLeft / gallery.clientWidth) : 0;
+    function update() {
+      if (!gallery || !gallery.clientWidth || !counter) return;
+      const count = Math.max(1, Math.round(gallery.scrollWidth / gallery.clientWidth));
+      const index = page();
+      prev.hidden = next.hidden = count <= 1;
+      prev.disabled = index === 0;
+      next.disabled = index >= count - 1;
+      counter.value = [index + 1, count].map(n => String(n).padStart(2, "0")).join(" / ");
+    }
+    function step(delta: number) {
+      if (!gallery || !gallery.clientWidth) return;
+      gallery.scrollTo({ left: (page() + delta) * gallery.clientWidth });
+    }
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "ArrowRight") step(1);
+      if (e.key === "ArrowLeft") step(-1);
+    };
+    prev.onclick = () => step(-1);
+    next.onclick = () => step(1);
+    document.addEventListener("keydown", onKeyDown);
+    gallery.addEventListener("scroll", update);
+    const ro = new ResizeObserver(update);
+    ro.observe(gallery);
+    update();
+
+    cleanupGallery = () => {
+      prev.onclick = null;
+      next.onclick = null;
+      document.removeEventListener("keydown", onKeyDown);
+      gallery.removeEventListener("scroll", update);
+      ro.disconnect();
+    };
   }
-  prev.onclick = () => step(-1);
-  next.onclick = () => step(1);
-  document.addEventListener("keydown", e => {
-    if (e.key === "ArrowRight") step(1);
-    if (e.key === "ArrowLeft") step(-1);
-  });
-  gallery.addEventListener("scroll", update);
-  new ResizeObserver(update).observe(gallery);
-  update();
+
+  document.addEventListener("astro:before-swap", teardownGallery);
+  document.addEventListener("astro:page-load", initGallery);
+  initGallery();
 </script>
