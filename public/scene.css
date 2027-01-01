@@ -9,7 +9,7 @@
 body:not(.b)>#scene-mode {position:fixed;top:12px;right:102px;z-index:4;filter:drop-shadow(0 2px 2px #06133288)}
 @media(max-width:850px){body:not(.b)>#scene-mode{top:5px;right:94px}}
 .b #scene-mode{margin-left:auto;margin-right:10px}
-[data-scene=night] #scene-mode .moon,[data-scene=day] #scene-mode .sun{display:none}
+[data-mode=night] #scene-mode .moon,[data-mode=day] #scene-mode .sun{display:none}
 [data-scene=day] #scene-mode {color:#163252}
 [data-scene=day] body:not(.b)>#scene-mode {color:#fff;filter:drop-shadow(0 2px 2px #0a2542)}
 

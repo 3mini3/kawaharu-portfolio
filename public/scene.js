@@ -12,8 +12,8 @@
   // One clock for the pole, rotating trails and the painted Milky Way.
   const fullNight = 8500;
   let darkMs = root.dataset.scene === "night" ? fullNight : 0;
-  function fade(start, end) {
-    const t = Math.min(1, Math.max(0, (darkMs - start) / (end - start)));
+  function fade(start, end, time = darkMs) {
+    const t = Math.min(1, Math.max(0, (time - start) / (end - start)));
     return t * t * (3 - 2 * t);
   }
   const tau = 2 * Math.PI;
@@ -89,6 +89,7 @@
   };
 
   document.addEventListener("DOMContentLoaded", () => {
+    root.dataset.mode = root.dataset.scene;
     initDaylight();
     const button = document.createElement("button");
     button.id = "scene-mode";
@@ -96,12 +97,12 @@
     // Pixelarticons 2.4.2, MIT. See pixelarticons-LICENSE.txt.
     button.innerHTML = '<svg aria-hidden="true" viewBox="0 0 24 24" fill="currentColor"><path class="sun" d="M13 22h-2v-3h2v3Zm-6-3H5v-2h2v2Zm12 0h-2v-2h2v2Zm-4-2H9v-2h6v2Zm-6-2H7V9h2v6Zm8 0h-2V9h2v6ZM5 13H2v-2h3v2Zm17 0h-3v-2h3v2Zm-7-4H9V7h6v2ZM7 7H5V5h2v2Zm12 0h-2V5h2v2Zm-6-2h-2V2h2v3Z"/><path class="moon" d="M18 22H8v-2h10v2ZM8 20H6v-2h2v2Zm12 0h-2v-2h2v2ZM6 18H4v-2h2v2Zm16 0h-2v-4h-2v-2h2v-2h2v8ZM4 16H2V6h2v10Zm14 0h-6v-2h6v2Zm-6-2h-2v-2h2v2Zm-2-2H8V6h2v6ZM6 6H4V4h2v2Zm8-2h-2v2h-2V4H6V2h8v2Z"/></svg>';
     function show(mode) {
-      root.dataset.scene = mode;
+      root.dataset.mode = mode;
       button.title = mode === "night" ? "昼に切り替える" : "夜に切り替える";
       button.setAttribute("aria-label",button.title);
     }
     button.addEventListener("click", () => {
-      const next = root.dataset.scene === "night" ? "day" : "night";
+      const next = root.dataset.mode === "night" ? "day" : "night";
       show(next);
       try { sessionStorage.setItem(key,next); } catch {}
       if (override()) {
@@ -129,10 +130,19 @@
     [0, 163,158, 1.45, .92], [1, 366,139, 1.92, .88],
     [2,   4,112, 2.85, .71], [3, 461,101, 2.27, .79],
   ];
-  function drawClouds(ctx, atlas, seconds, w, top, height) {
+  // Milliseconds from first light in the clouds, indexed by atlas cell.
+  // Fine cirrus appear first, followed by the distant and near cumulus.
+  const cloudDelay = [2950, 3620, 4050, 4720, 2200, 2680, 0, 480, 780, 1510, 1150, 1860, 2030];
+  const fullClouds = 7500;
+  function drawClouds(ctx, atlas, seconds, w, top, height, cloudMs) {
+    const opacity = ctx.globalAlpha;
     const scale = height / 300 * Math.min(1, Math.max(0.5, w / 400));
     for (const [cell, cx, cy, speed, size] of clouds) {
       const thin = cell >= 6;
+      const start = cloudDelay[cell];
+      const alpha = fade(start, start + (thin ? 2100 : 2780), cloudMs);
+      if (!alpha) continue;
+      ctx.globalAlpha = opacity * alpha;
       const sy = thin ? 660 + Math.floor((cell-6)/2)*40 : 300 + Math.floor(cell/2)*120;
       const sh = thin ? 40 : 120;
       const width = Math.round(240 * size * scale);
@@ -142,6 +152,7 @@
       const y = top + Math.round(cy * height / 300 - (thin ? 15 : 90) * size * scale);
       ctx.drawImage(atlas, cell%2 * 240, sy, 240, sh, x, y, width, Math.round(sh*size*scale));
     }
+    ctx.globalAlpha = opacity;
   }
 
   // Equinox, 35° N. Project hour angle into a south-facing panorama.
@@ -189,8 +200,9 @@
     land.src = "/day-land.png";
     await Promise.all([image.decode(), land.decode()]);
     const reduced = matchMedia("(prefers-reduced-motion: reduce)");
-    const target = () => root.dataset.scene === "day" ? 1 : 0;
+    const target = () => root.dataset.mode === "day" ? 1 : 0;
     let phase = target(), seconds = 0, last = 0, frame;
+    let dawnMs = 0, cloudMs = target() ? fullClouds : 0;
     const visible = new Set();
     function paint(canvas) {
       const w = canvas.width, h = canvas.height;
@@ -200,13 +212,16 @@
       const mobile = !desk && !cafe && innerWidth <= 850;
       const { altitude, fraction } = solarPosition(phase, cafe);
       const light = Math.max(0, Math.min(1, (altitude + 8) / 29));
-      canvas.style.opacity = Math.min(1, light * 1.6);
-      if (!light) return;
+      const prelight = 0.33 * fade(0, fullNight, dawnMs);
+      const opacity = Math.min(1, prelight + (1 - prelight) * light * 1.6);
+      canvas.style.opacity = opacity;
+      if (!opacity) return;
       ctx.imageSmoothingEnabled = false;
       const height = desk ? 450 : 300;
       const top = desk ? -45 : cafe ? -42 : 0;
       ctx.drawImage(image, 0, 0, 480, 300, 0, top, w, height);
-      const warmth = Math.sin(Math.PI * Math.min(1, (altitude + 10) / 38));
+      const warmth = Math.max(prelight * 1.7 * (1 - light),
+        Math.sin(Math.PI * Math.min(1, (altitude + 10) / 38)));
       if (warmth > 0) {
         const dusk = ctx.createLinearGradient(0, 0, 0, 210);
         dusk.addColorStop(0, "#49356d");
@@ -238,7 +253,7 @@
       }
       // Let the rising or setting sun shine through the cloud banks.
       ctx.globalAlpha = 1 - 0.85 * warmth;
-      drawClouds(ctx, image, seconds, w, top, height);
+      drawClouds(ctx, image, seconds, w, top, height, cloudMs);
       ctx.globalAlpha = light;
       drawBirds(ctx, seconds, w, desk, cafe);
       ctx.globalAlpha = 1;
@@ -257,29 +272,41 @@
       const state = root.style.getPropertyValue("--sky-state");
       const moving = !document.hidden && (state ? state === "running" : !reduced.matches);
       const dt = last ? Math.min(100, now - last) : 0;
-      // Advance only east to west, even when clicked again mid-flight.
-      // Phase 0 = dawn, 1 = day, 2 = dusk. Reset only below the horizon.
-      if (!moving || reduced.matches || !visible.size) phase = target();
-      else if (phase !== target()) {
-        const duration = phase < 1 ? 2600 : 3000;
-        phase = Math.min(phase < 1 ? 1 : 2, phase + dt / duration);
+      const previous = darkMs;
+      const day = target();
+      const instant = !moving || reduced.matches || !visible.size;
+      if (instant) {
+        phase = day;
+        darkMs = day ? 0 : fullNight;
+        dawnMs = 0;
+        cloudMs = day ? fullClouds : 0;
+      } else if (phase === 0 && (!day || darkMs > 0)) {
+        // Run the same stellar clock backwards at dawn. Repeated clicks
+        // reverse the fade in place without moving the sun backwards.
+        darkMs = day ? Math.max(0, darkMs - dt) : Math.min(fullNight, darkMs + dt);
+        dawnMs = day ? Math.min(fullNight, dawnMs + dt) : Math.max(0, dawnMs - dt);
+        if (day && darkMs < 1600) cloudMs += dt;
+        if (!day) cloudMs = Math.max(0, cloudMs - dt);
+      } else {
+        // Advance only east to west. Reset below the western horizon.
+        if (phase !== day) {
+          const duration = phase < 1 ? 2600 : 3000;
+          phase = Math.min(phase < 1 ? 1 : 2, phase + dt / duration);
+        }
+        if (phase >= 1) dawnMs = 0;
+        if (phase <= 1) cloudMs = Math.min(fullClouds, cloudMs + dt);
+        else cloudMs = Math.min(cloudMs, fullClouds * (2 - phase));
         if (phase === 2) phase = 0;
       }
-      const previous = darkMs;
-      if (!moving || reduced.matches || !visible.size) {
-        darkMs = target() ? 0 : fullNight;
-      } else if (phase === 0 && !target()) {
-        darkMs = Math.min(fullNight, darkMs + dt);
-      } else {
-        // At dawn the faintest details disappear first.
-        darkMs = Math.max(0, darkMs - dt * fullNight / 560);
-      }
+      // Keep night text legible while the stars are still visible.
+      const theme = day && phase > 0 ? "day" : "night";
+      if (root.dataset.scene !== theme) root.dataset.scene = theme;
       const galaxy = fade(3100, fullNight);
       if (previous !== darkMs || !last) {
         document.body.style.setProperty("--galaxy", galaxy);
         if (!moving || reduced.matches) document.dispatchEvent(new Event("sky-still"));
       }
-      if (moving) seconds += dt / 1000;
+      if (moving && phase > 0) seconds += dt / 1000;
       for (const canvas of visible) paint(canvas);
       last = now;
       if (moving && visible.size && (target() || phase || darkMs < fullNight))
@@ -312,7 +339,7 @@
       resize.observe(canvas);
       viewport.observe(canvas);
     }
-    new MutationObserver(sync).observe(root, { attributes:true, attributeFilter:["data-scene","style"] });
+    new MutationObserver(sync).observe(root, { attributes:true, attributeFilter:["data-mode","style"] });
     new MutationObserver(sync).observe(document.body, { attributes:true, attributeFilter:["class"] });
     document.addEventListener("visibilitychange", sync);
     reduced.addEventListener("change", sync);
