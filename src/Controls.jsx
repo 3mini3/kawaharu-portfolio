@@ -35,6 +35,7 @@ export function Sky() {
         <img src="/sky.png" alt="" />
         <canvas ref={canvas} />
         <img src="/land.png" alt="" />
+        <canvas className="daylight" />
       </div>
       <div className="controls">
         <button

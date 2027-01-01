@@ -315,7 +315,7 @@ footer {
   .scene img:first-child {
     height: calc(var(--profile) * 1.44);
   }
-  .scene img:last-child {
+  .scene img:last-of-type {
     height: calc(var(--profile) * 1.39);
     object-position: 60% center;
   }
@@ -366,7 +366,7 @@ footer {
     word-break: auto-phrase;
   }
   .clear .scene img:first-child,
-  .clear .scene img:last-child {
+  .clear .scene img:last-of-type {
     height: 100%;
     object-position: 69% center;
   }
