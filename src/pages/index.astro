@@ -9,6 +9,7 @@ import Portraits from "../components/Portraits.astro";
 import SceneRuntime from "../components/SceneRuntime.astro";
 import Listing from "../Listing.astro";
 import BgmAudio from "../components/BgmAudio.astro";
+import SiteNav from "../components/SiteNav.astro";
 import { listWorks } from "../works";
 import { listPosts } from "../posts";
 const works = (await listWorks()).map(({ id, data }) => ({
@@ -50,6 +51,7 @@ const posts = await listPosts();
   </head>
   <body>
     <Sky />
+    <SiteNav variant="home" />
     <main>
       <div class="profile">
         <div class="identity">

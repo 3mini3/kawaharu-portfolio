@@ -278,8 +278,7 @@
       button = createToggleButton();
       const nav = document.querySelector("body.b nav");
       if (nav) {
-        const tail = nav.lastElementChild;
-        const before = nav.querySelector("#scene-mode") || (tail && !tail.classList.contains("brand") ? tail : null);
+        const before = nav.querySelector("#scene-mode") || nav.querySelector("[data-nav-tail]") || null;
         nav.insertBefore(button, before);
       } else {
         document.body.append(button);

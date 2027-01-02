@@ -1,0 +1,147 @@
+---
+interface Props {
+  variant?: "home" | "cafe" | "museum";
+  asSpan?: boolean;
+}
+const { variant = "cafe", asSpan = false } = Astro.props;
+const pathname = Astro.url.pathname;
+const items = [
+  { label: "home", href: "/", active: pathname === "/" },
+  { label: "works", href: "/works/", active: pathname.startsWith("/works") },
+  {
+    label: "posts",
+    href: "/posts/",
+    active: pathname.startsWith("/posts") || pathname.startsWith("/reading"),
+  },
+];
+const Tag = asSpan ? "span" : "nav";
+---
+
+<Tag
+  class:list={["site-nav", `site-nav--${variant}`]}
+  aria-label={asSpan ? undefined : "サイトナビゲーション"}
+>
+  {items.map((item) => (
+    <a
+      href={item.href}
+      aria-current={item.active ? "page" : undefined}
+      class:list={{ "is-active": item.active }}
+    >
+      {item.label}
+    </a>
+  ))}
+</Tag>
+
+<style is:global>
+  .site-nav {
+    display: inline-flex;
+    align-items: center;
+    gap: 14px;
+    font: 13px/1 Pixel, Dot, sans-serif;
+    letter-spacing: 0.04em;
+    text-transform: lowercase;
+  }
+  .site-nav a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 36px;
+    padding: 0 2px;
+    border: 0;
+    background: none;
+    text-decoration: none;
+    transition: color 0.15s;
+  }
+  .site-nav a:hover,
+  .site-nav a:focus-visible {
+    text-decoration: none;
+  }
+
+  /* Home: sits beside BGM & scene-mode controls on desktop, top-left on mobile */
+  .site-nav.site-nav--home {
+    position: fixed;
+    top: 12px;
+    right: 204px;
+    height: 44px;
+    z-index: 4;
+    margin: 0;
+    color: color-mix(in oklab, #b9cceb, #e6f2ff var(--day-pct, 0%));
+    text-shadow: 0 1px 3px color-mix(in oklab, #061332cc, #0b2646cc var(--day-pct, 0%));
+    transition: opacity 0.25s;
+  }
+  .site-nav.site-nav--home a {
+    font: inherit;
+    min-height: 44px;
+    color: inherit;
+  }
+  .site-nav.site-nav--home a.is-active {
+    color: color-mix(in oklab, #ffdc9a, #fff3b0 var(--day-pct, 0%));
+  }
+  .site-nav.site-nav--home a:hover,
+  .site-nav.site-nav--home a:focus-visible {
+    color: color-mix(in oklab, #ffdfa7, #ffffff var(--day-pct, 0%));
+  }
+  body.clear .site-nav.site-nav--home {
+    opacity: 0;
+    pointer-events: none;
+  }
+  @media (max-width: 850px) {
+    .site-nav.site-nav--home {
+      top: 5px;
+      left: 12px;
+      right: auto;
+      gap: 10px;
+      font-size: 12px;
+    }
+  }
+
+  /* Cafe / Article / Posts: sits cleanly inside body.b > nav */
+  .b nav .site-nav.site-nav--cafe {
+    margin-left: 20px;
+    color: color-mix(in oklab, #9fb0ca, #69584a var(--ink-day-pct, 0%));
+  }
+  .b nav .site-nav.site-nav--cafe a {
+    color: inherit;
+  }
+  .b nav .site-nav.site-nav--cafe a.is-active,
+  .b nav .site-nav.site-nav--cafe a:hover,
+  .b nav .site-nav.site-nav--cafe a:focus-visible {
+    color: var(--accent, #ffdc9a);
+  }
+  @media (max-width: 680px) {
+    .b nav {
+      flex-wrap: wrap;
+      row-gap: 2px;
+    }
+    .b nav .site-nav.site-nav--cafe {
+      order: 10;
+      flex-basis: 100%;
+      margin-left: 0;
+      gap: 14px;
+      font-size: 12px;
+    }
+    .b nav .site-nav.site-nav--cafe a {
+      min-height: 32px;
+    }
+  }
+
+  /* Museum: sits on the left side of fixed <header> */
+  body.museum header .site-nav.site-nav--museum {
+    pointer-events: auto;
+    color: color-mix(in oklab, #aebfd8, #556478 var(--ink-day-pct, 0%));
+  }
+  body.museum header .site-nav.site-nav--museum a {
+    padding-block: 8px;
+    color: inherit;
+  }
+  body.museum header .site-nav.site-nav--museum a.is-active,
+  body.museum header .site-nav.site-nav--museum a:hover,
+  body.museum header .site-nav.site-nav--museum a:focus-visible {
+    color: var(--accent);
+  }
+  @media (max-aspect-ratio: 1/1), (max-width: 680px) {
+    body.museum header .site-nav.site-nav--museum {
+      gap: 10px;
+      font-size: 12px;
+    }
+  }
+</style>

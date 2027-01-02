@@ -24,7 +24,7 @@ header, nav {
 }
 header { inset: 0 17% auto; height: max(44px, 7dvh); pointer-events: none; }
 header a { pointer-events: auto; padding-block: 10px; }
-header a + a { position: absolute; left: 50%; transform: translateX(-50%); letter-spacing: .15em; }
+header .museum-title { position: absolute; left: 50%; transform: translateX(-50%); letter-spacing: .15em; }
 html[data-scene] body.museum:not(.b) > #scene-mode {
   top: max(0px, 3.5dvh - 22px);
   right: 17%;
@@ -170,6 +170,7 @@ button:disabled { opacity: .38; cursor: default; }
 }
 @media (max-aspect-ratio: 1/1), (max-width: 680px) {
   header { inset-inline: 14%; font-size: clamp(12px, 3.6vw, 16px); }
+  header .museum-title { display: none; }
   html[data-scene] body.museum:not(.b) > #scene-mode { right: 12%; }
   html[data-scene] body.museum:not(.b) > #bgm-toggle { right: calc(12% + 44px); }
   .bay { display: contents; }

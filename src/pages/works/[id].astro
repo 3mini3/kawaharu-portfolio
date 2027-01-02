@@ -9,11 +9,9 @@ export async function getStaticPaths() {
 const { work } = Astro.props;
 const { Content } = await render(work);
 const { title, description, icon, year, medium } = work.data;
-const portal = work.id === "kawaharu-dev";
 ---
 <Article {title} {description} {icon} section="WORKS" category={String(year)}
   backHref={`/works/#${work.id}`} backLabel="作品回廊へ">
   <Fragment slot="by">{medium}</Fragment>
   <Content />
-  {portal && <p><a href="/" data-scene-link>絵の中に入る　→</a></p>}
 </Article>

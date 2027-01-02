@@ -5,6 +5,7 @@ import "../styles/bgm.css";
 import BgmAudio from "../components/BgmAudio.astro";
 import SceneRuntime from "../components/SceneRuntime.astro";
 import Breadcrumb, { type BreadcrumbItem } from "../components/Breadcrumb.astro";
+import SiteNav from "../components/SiteNav.astro";
 interface Props {
   title: string;
   description?: string;
@@ -53,8 +54,9 @@ const { title, description, sample, archive, hideNavLink, breadcrumbs } = Astro.
     <script is:inline type="module" src="/reading/cafe.js"></script>
     <nav>
       <a class="brand" href="/"><img src="/paw-thumb.webp" alt="" width="34" height="34" decoding="async" />kawaharu.dev</a>
+      <SiteNav variant="cafe" asSpan />
       {!hideNavLink && (
-        <slot name="navigation">{archive ? <a href="/posts/index.xml" data-astro-reload>RSS ↗</a> : <a href="/posts/">記事一覧へ　↗</a>}</slot>
+        <slot name="navigation">{archive ? <a href="/posts/index.xml" data-astro-reload data-nav-tail>RSS ↗</a> : null}</slot>
       )}
     </nav>
     <main>
@@ -80,29 +82,23 @@ const { title, description, sample, archive, hideNavLink, breadcrumbs } = Astro.
   .b main footer .pixel-back {
     display: inline-flex;
     align-items: center;
-    gap: 6px;
-    min-height: 44px;
-    padding: 6px 14px;
-    font: 14px/1.2 Dot, sans-serif;
-    letter-spacing: 0.04em;
-    color: var(--heading);
-    background: color-mix(in oklab, var(--paper), var(--accent) 8%);
-    border: 2px solid var(--rule);
-    box-shadow: 3px 3px 0 color-mix(in oklab, var(--rule), transparent 20%);
-    text-decoration: none;
-    transition: transform 0.12s steps(2), border-color 0.12s, color 0.12s, box-shadow 0.12s;
+    min-height: 36px;
+    padding: 4px 0;
+    font: 13px/1.4 Dot, sans-serif;
+    letter-spacing: 0.03em;
+    color: color-mix(in oklab, #9aa8be, #6b6560 var(--ink-day-pct, 0%));
+    background: none;
+    border: 0;
+    box-shadow: none;
+    text-decoration: underline;
+    text-underline-offset: 4px;
+    text-decoration-thickness: 1px;
+    transition: color 0.15s;
   }
   .b main footer .pixel-back:hover,
   .b main footer .pixel-back:focus-visible {
-    color: var(--accent);
-    border-color: var(--accent);
-    text-decoration: none;
-    transform: translate(-1px, -1px);
-    box-shadow: 4px 4px 0 color-mix(in oklab, var(--accent), transparent 55%);
-  }
-  .b main footer .pixel-back:active {
-    transform: translate(2px, 2px);
-    box-shadow: 1px 1px 0 color-mix(in oklab, var(--accent), transparent 55%);
+    color: color-mix(in oklab, #cfd9ea, #3d3835 var(--ink-day-pct, 0%));
+    text-decoration: underline;
   }
   @media (prefers-reduced-motion: reduce) {
     .b main footer .pixel-back {

@@ -947,12 +947,9 @@
       });
       const nav = document.querySelector("body.b nav");
       if (nav) {
-        const tail = nav.lastElementChild;
-        if (tail && !tail.classList.contains("brand") && tail.id !== "bgm-toggle") {
-          nav.insertBefore(button, tail);
-        } else {
-          nav.append(button);
-        }
+        const tail = nav.querySelector("[data-nav-tail]");
+        if (tail) nav.insertBefore(button, tail);
+        else nav.append(button);
       } else {
         document.body.append(button);
       }

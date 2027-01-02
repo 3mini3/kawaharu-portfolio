@@ -18,8 +18,7 @@ const breadcrumbs = [
   { label: title },
 ];
 ---
-<Cafe title={title + " | kawaharu.dev"} {description} hideDesk={work} hideNavLink={work} {breadcrumbs}>
-  {!work && <a slot="navigation" href={backHref}>{backLabel}　↗</a>}
+<Cafe title={title + " | kawaharu.dev"} {description} hideDesk={work} hideNavLink {breadcrumbs}>
   <header slot="heading">
     <div class="tag"><img src={icon} alt="" />{section} <i></i> {category}</div>
     <h1 class:list={{ work }}><slot name="title">{title}</slot></h1>

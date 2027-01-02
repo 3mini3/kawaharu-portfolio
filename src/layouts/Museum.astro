@@ -7,6 +7,7 @@ import "../styles/bgm.css";
 import BgmAudio from "../components/BgmAudio.astro";
 import SceneRuntime from "../components/SceneRuntime.astro";
 import Breadcrumb, { type BreadcrumbItem } from "../components/Breadcrumb.astro";
+import SiteNav from "../components/SiteNav.astro";
 interface Props {
   title: string;
   description?: string;
@@ -28,8 +29,8 @@ const { title, description, breadcrumbs } = Astro.props;
   </head>
   <body class="museum">
     <header>
-      <a href="/">← HOME</a>
-      <a href="/works/">WORKS</a>
+      <SiteNav variant="museum" asSpan />
+      <a class="museum-title" href="/works/">WORKS</a>
     </header>
     {breadcrumbs && breadcrumbs.length > 0 && <Breadcrumb items={breadcrumbs} variant="museum" />}
     <slot />

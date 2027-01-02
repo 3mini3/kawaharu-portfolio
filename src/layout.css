@@ -121,6 +121,9 @@ h2 {
   font-size: 19px;
   color: #b1d4ff;
 }
+.row.no-arrow:after {
+  content: none;
+}
 .row + .row {
   border-top: 1px solid #c9dcff38;
 }
