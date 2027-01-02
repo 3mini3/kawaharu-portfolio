@@ -946,8 +946,16 @@
         }
       });
       const nav = document.querySelector("body.b nav");
-      if (nav) nav.insertBefore(button, nav.lastElementChild);
-      else document.body.append(button);
+      if (nav) {
+        const tail = nav.lastElementChild;
+        if (tail && !tail.classList.contains("brand") && tail.id !== "bgm-toggle") {
+          nav.insertBefore(button, tail);
+        } else {
+          nav.append(button);
+        }
+      } else {
+        document.body.append(button);
+      }
     }
     showModeOnButton(button, mode);
   }

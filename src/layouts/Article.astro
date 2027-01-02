@@ -18,8 +18,8 @@ const breadcrumbs = [
   { label: title },
 ];
 ---
-<Cafe title={title + " | kawaharu.dev"} {description} hideDesk={work} {breadcrumbs}>
-  <a slot="navigation" href={backHref} data-scene-link={work ? "" : undefined}>{backLabel}　↗</a>
+<Cafe title={title + " | kawaharu.dev"} {description} hideDesk={work} hideNavLink={work} {breadcrumbs}>
+  {!work && <a slot="navigation" href={backHref}>{backLabel}　↗</a>}
   <header slot="heading">
     <div class="tag"><img src={icon} alt="" />{section} <i></i> {category}</div>
     <h1 class:list={{ work }}><slot name="title">{title}</slot></h1>
@@ -29,7 +29,10 @@ const breadcrumbs = [
     <div class="lead">{description}</div>
     <div class="prose"><slot /></div>
   </article>
-  <footer><a href={backHref} data-scene-link={work ? "" : undefined}>← {backLabel}</a><a href="#top">先頭へ ↑</a></footer>
+  <footer>
+    <a class="pixel-back" href={backHref} data-scene-link={work ? "" : undefined}>← {backLabel}</a>
+    <a class="pixel-back" href="#top">先頭へ ↑</a>
+  </footer>
 </Cafe>
 
 <style>
@@ -53,5 +56,5 @@ const breadcrumbs = [
   .prose :global(li) { margin: .4em 0; }
   .prose :global(li)::marker { color: var(--gold); }
   .prose :global(blockquote) { margin-inline: 0; border-left: 3px solid var(--rule); padding-left: 1em; }
-  footer { display: flex; justify-content: space-between; }
+  footer { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px; }
 </style>
