@@ -1,0 +1,129 @@
+---
+export interface BreadcrumbItem {
+  label: string;
+  href?: string;
+}
+
+interface Props {
+  items: BreadcrumbItem[];
+  variant?: "cafe" | "museum";
+}
+
+const { items, variant = "cafe" } = Astro.props;
+const site = Astro.site ?? new URL("https://kawaharu.dev");
+
+const jsonLd = {
+  "@context": "https://schema.org",
+  "@type": "BreadcrumbList",
+  itemListElement: items.map((item, index) => ({
+    "@type": "ListItem",
+    position: index + 1,
+    name: item.label,
+    item: new URL(item.href ?? Astro.url.pathname, site).href,
+  })),
+};
+---
+
+{items.length > 0 && (
+  <>
+    <nav class:list={["breadcrumb", `breadcrumb--${variant}`]} aria-label="Breadcrumb">
+      <ol>
+        {items.map((item, index) => {
+          const isLast = index === items.length - 1;
+          return (
+            <li>
+              {!isLast && item.href ? (
+                <a href={item.href}>{item.label}</a>
+              ) : (
+                <span aria-current="page">{item.label}</span>
+              )}
+            </li>
+          );
+        })}
+      </ol>
+    </nav>
+    <script type="application/ld+json" set:html={JSON.stringify(jsonLd)} />
+  </>
+)}
+
+<style is:global>
+  body nav.breadcrumb {
+    position: static;
+    transform: none;
+    left: auto;
+    bottom: auto;
+    display: block;
+    width: auto;
+    max-width: none;
+    margin: 0 0 14px;
+    padding: 0;
+    border: 0;
+    font: 13px/1.6 Dot, sans-serif;
+    color: var(--muted, var(--ink, #cbd5e1));
+  }
+  body nav.breadcrumb ol {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 4px 0;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  body nav.breadcrumb li {
+    display: inline-flex;
+    align-items: center;
+    min-width: 0;
+    max-width: 100%;
+  }
+  body nav.breadcrumb li + li::before {
+    content: ">";
+    margin: 0 8px;
+    opacity: 0.65;
+    font-family: Pixel, monospace;
+    font-size: 11px;
+  }
+  body nav.breadcrumb a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 28px;
+    padding: 2px 2px;
+    color: inherit;
+    text-decoration: none;
+  }
+  body nav.breadcrumb a:hover,
+  body nav.breadcrumb a:focus-visible {
+    color: var(--accent, #ffdc9a);
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+  body nav.breadcrumb [aria-current="page"] {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    max-width: min(56vw, 420px);
+    color: var(--heading, var(--ink, inherit));
+  }
+  body.museum nav.breadcrumb.breadcrumb--museum {
+    position: fixed;
+    top: max(46px, 7.2dvh);
+    left: 17%;
+    right: 17%;
+    z-index: 2;
+    margin: 0;
+    pointer-events: none;
+    font-size: 12px;
+    color: var(--ink);
+  }
+  body.museum nav.breadcrumb.breadcrumb--museum a,
+  body.museum nav.breadcrumb.breadcrumb--museum [aria-current="page"] {
+    pointer-events: auto;
+  }
+  @media (max-aspect-ratio: 1/1), (max-width: 680px) {
+    body.museum nav.breadcrumb.breadcrumb--museum {
+      left: 14%;
+      right: 14%;
+      top: max(44px, 7dvh);
+    }
+  }
+</style>

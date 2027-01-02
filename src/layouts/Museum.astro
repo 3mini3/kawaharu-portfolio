@@ -6,11 +6,13 @@ import "../styles/zoom.css";
 import "../styles/bgm.css";
 import BgmAudio from "../components/BgmAudio.astro";
 import SceneRuntime from "../components/SceneRuntime.astro";
+import Breadcrumb, { type BreadcrumbItem } from "../components/Breadcrumb.astro";
 interface Props {
   title: string;
   description?: string;
+  breadcrumbs?: BreadcrumbItem[];
 }
-const { title, description } = Astro.props;
+const { title, description, breadcrumbs } = Astro.props;
 ---
 <!doctype html>
 <html lang="ja">
@@ -29,7 +31,9 @@ const { title, description } = Astro.props;
       <a href="/">← HOME</a>
       <a href="/works/">WORKS</a>
     </header>
+    {breadcrumbs && breadcrumbs.length > 0 && <Breadcrumb items={breadcrumbs} variant="museum" />}
     <slot />
+    <footer class="museum-copyright">© 2027 Haruto Kawaguchi</footer>
     <BgmAudio />
   </body>
 </html>

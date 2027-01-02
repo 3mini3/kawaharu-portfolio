@@ -93,12 +93,12 @@ const posts = await listPosts();
             </svg>
             LinkedIn
           </a>
-          <a href="mailto:mail@kawaharu.dev" aria-label="Mail (mail@kawaharu.dev)" title="mail@kawaharu.dev">
+          <Fragment set:html={"<!--email_off-->"} /><a href="mailto:mail@kawaharu.dev" aria-label="Mail (mail@kawaharu.dev)" title="mail@kawaharu.dev">
             <svg aria-hidden="true" viewBox="0 0 24 24">
               <path fill-rule="evenodd" d="M3 4h18q2 0 2 2v12q0 2-2 2H3q-2 0-2-2V6q0-2 2-2Zm0 2v2l9 6 9-6V6l-9 6Z" />
             </svg>
             Mail
-          </a>
+          </a><Fragment set:html={"<!--/email_off-->"} />
         </nav>
       </div>
 
@@ -107,6 +107,7 @@ const posts = await listPosts();
         <Listing id="posts" label="記事一覧" entries={posts} />
         <footer>
           <a href="https://kawaharu.dev/">kawaharu.dev ↗</a>
+          <p class="copyright">© 2027 Haruto Kawaguchi</p>
         </footer>
       </div>
     </main>

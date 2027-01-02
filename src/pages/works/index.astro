@@ -7,7 +7,11 @@ const bays = Array.from({ length: Math.ceil(works.length / 4) }, (_, i) =>
   Array.from({ length: 4 }, (_, j) => works[i * 4 + j])
 );
 ---
-<Museum title="作品回廊" description="かわはるが制作したアプリケーション・ツール・Webサイトの作品一覧（WORKS）。">
+<Museum
+  title="作品回廊"
+  description="かわはるが制作したアプリケーション・ツール・Webサイトの作品一覧（WORKS）。"
+  breadcrumbs={[{ label: "Home", href: "/" }, { label: "Works" }]}
+>
   <main class="gallery" aria-label="作品回廊">
     {bays.map((bay, i) =>
       <section class="bay" aria-label={`展示室 ${i+1}`}>

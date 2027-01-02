@@ -4,14 +4,16 @@ import "../styles/scene.css";
 import "../styles/bgm.css";
 import BgmAudio from "../components/BgmAudio.astro";
 import SceneRuntime from "../components/SceneRuntime.astro";
+import Breadcrumb, { type BreadcrumbItem } from "../components/Breadcrumb.astro";
 interface Props {
   title: string;
   description?: string;
   sample?: boolean;
   archive?: boolean;
   hideDesk?: boolean;
+  breadcrumbs?: BreadcrumbItem[];
 }
-const { title, description, sample, archive } = Astro.props;
+const { title, description, sample, archive, breadcrumbs } = Astro.props;
 ---
 <!doctype html>
 <html lang="ja" data-scene="night">
@@ -53,6 +55,7 @@ const { title, description, sample, archive } = Astro.props;
       <slot name="navigation">{archive ? <a href="/posts/index.xml" data-astro-reload>RSS ↗</a> : <a href="/posts/">記事一覧へ　↗</a>}</slot>
     </nav>
     <main>
+      {breadcrumbs && breadcrumbs.length > 0 && <Breadcrumb items={breadcrumbs} variant="cafe" />}
       <slot name="heading" />
       <!-- The desktop café animation also initializes the mobile desk canvases. -->
       <div class="desk" hidden={Astro.props.hideDesk}>
@@ -62,7 +65,16 @@ const { title, description, sample, archive } = Astro.props;
         <canvas id="small-steam" width="320" height="88" aria-hidden="true"></canvas>
       </div>
       <slot />
+      <p class="site-copyright">© 2027 Haruto Kawaguchi</p>
     </main>
     <BgmAudio />
   </body>
 </html>
+<style is:global>
+  .site-copyright {
+    margin: 20px 0 0;
+    font: 12px pixel, sans-serif;
+    color: var(--muted);
+    text-align: center;
+  }
+</style>
