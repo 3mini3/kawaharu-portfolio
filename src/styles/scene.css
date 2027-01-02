@@ -59,7 +59,6 @@ body:not(.b)>#scene-mode {
 [data-scene] .info em {color:color-mix(in oklab, #dae6ff, #40566b var(--ink-day-pct))}
 [data-scene] .info small {color:color-mix(in oklab, #bad8ff, #40566b var(--ink-day-pct))}
 [data-scene] .info footer {color:color-mix(in oklab, #c1d6fc, #40566b var(--ink-day-pct))}
-[data-scene] .row:after {color:color-mix(in oklab, #b1d4ff, #40566b var(--ink-day-pct))}
 [data-scene] .row+.row {border-color:color-mix(in oklab, #c9dcff38, #32435830 var(--day-pct))}
 [data-scene] .row:hover span {color:color-mix(in oklab, #ffdfa7, #914319 var(--day-pct))}
 [data-scene] .info .row img {filter:drop-shadow(0 2px 3px color-mix(in oklab, #03081ad9, #304b6122 var(--day-pct)))}

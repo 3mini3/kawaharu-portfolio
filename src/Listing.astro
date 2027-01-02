@@ -26,10 +26,7 @@ const heading = id.toUpperCase();
       </a>
     </h2>
     {entries.map((item) => (
-      <a
-        class:list={["row", { "no-arrow": item.href === "/works/kawaharu-dev/" }]}
-        href={item.href}
-      >
+      <a class="row" href={item.href}>
         <img
           src={item.icon === "/paw.png" ? "/paw-thumb.webp" : item.icon}
           alt=""

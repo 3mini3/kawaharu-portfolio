@@ -116,14 +116,6 @@ h2 {
   flex: 1;
   font: 18px/1.6 Dot;
 }
-.row:after {
-  content: "↗";
-  font-size: 19px;
-  color: #b1d4ff;
-}
-.row.no-arrow:after {
-  content: none;
-}
 .row + .row {
   border-top: 1px solid #c9dcff38;
 }
