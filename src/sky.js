@@ -32,15 +32,18 @@ export function createSky(canvas, profile) {
       cy: Math.floor(nextH * y),
     };
   }
+  let hasDrawn = false;
   function resize() {
     if (destroyed || !canvas.isConnected) return;
     const next = measure();
+    if (hasDrawn && next.w === w && next.h === h && next.cx === cx && next.cy === cy) return;
     w = next.w;
     h = next.h;
     cx = next.cx;
     cy = next.cy;
     if (canvas.width !== w) canvas.width = w;
     if (canvas.height !== h) canvas.height = h;
+    hasDrawn = true;
     draw();
   }
   function draw() {

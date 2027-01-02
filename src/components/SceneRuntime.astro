@@ -1,0 +1,26 @@
+---
+---
+<script is:inline>
+(() => {
+  const root = document.documentElement;
+  const key = "kawaharu.manualScene";
+  const preview = new URLSearchParams(location.search).get("scene");
+  let initial = "night";
+  if (preview === "day" || preview === "night") initial = preview;
+  else {
+    try { if (sessionStorage.getItem(key) === "day") initial = "day"; } catch {}
+  }
+  root.dataset.scene = initial;
+  root.dataset.mode = initial;
+  const isDay = initial === "day";
+  root.style.setProperty("--day", isDay ? "1.0000" : "0.0000");
+  root.style.setProperty("--day-pct", isDay ? "100.00%" : "0.00%");
+  root.style.setProperty("--ink-day", isDay ? "1.0000" : "0.0000");
+  root.style.setProperty("--ink-day-pct", isDay ? "100.00%" : "0.00%");
+  root.style.setProperty("--twilight", "0.0000");
+})();
+</script>
+<script>
+  import "../scripts/scene.js";
+  import "../scripts/bgm.js";
+</script>

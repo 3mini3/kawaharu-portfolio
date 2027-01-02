@@ -1,6 +1,9 @@
 ---
 import { ClientRouter } from "astro:transitions";
+import "../styles/scene.css";
+import "../styles/bgm.css";
 import BgmAudio from "../components/BgmAudio.astro";
+import SceneRuntime from "../components/SceneRuntime.astro";
 interface Props {
   title: string;
   description?: string;
@@ -23,11 +26,8 @@ const { title, description, sample, archive } = Astro.props;
     <link rel="alternate" type="application/rss+xml" href="/posts/index.xml" title="kawaharu.dev" />
     <link rel="stylesheet" href="/reading/style.css" />
     <link rel="stylesheet" href="/reading/pixel-cafe.css" />
-    <link rel="stylesheet" href="/scene.css" />
-    <link rel="stylesheet" href="/bgm.css" />
     <ClientRouter />
-    <script is:inline src="/scene.js"></script>
-    <script is:inline defer src="/bgm.js"></script>
+    <SceneRuntime />
   </head>
   <body id="top" class="b">
     <div class="cafe-scene" aria-hidden="true">
@@ -49,7 +49,7 @@ const { title, description, sample, archive } = Astro.props;
     </div>
     <script is:inline type="module" src="/reading/cafe.js"></script>
     <nav>
-      <a class="brand" href="/"><img src="/paw.png" alt="" />kawaharu.dev</a>
+      <a class="brand" href="/"><img src="/paw-thumb.webp" alt="" width="34" height="34" decoding="async" />kawaharu.dev</a>
       <slot name="navigation">{archive ? <a href="/posts/index.xml" data-astro-reload>RSS ↗</a> : <a href="/posts/">記事一覧へ　↗</a>}</slot>
     </nav>
     <main>

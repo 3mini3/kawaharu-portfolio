@@ -1,7 +1,12 @@
 ---
 import { ClientRouter } from "astro:transitions";
 import "../layout.css";
-import { Sky, Portraits } from "../Controls.jsx";
+import "../styles/scene.css";
+import "../styles/zoom.css";
+import "../styles/bgm.css";
+import Sky from "../components/Sky.astro";
+import Portraits from "../components/Portraits.astro";
+import SceneRuntime from "../components/SceneRuntime.astro";
 import Listing from "../Listing.astro";
 import BgmAudio from "../components/BgmAudio.astro";
 import { listWorks } from "../works";
@@ -19,8 +24,20 @@ const posts = await listPosts();
     <meta charset="utf-8" />
     <link rel="icon" type="image/png" href="/paw.png" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <link rel="canonical" href={new URL(Astro.url.pathname, Astro.site)} />
+    <meta
+      name="description"
+      content="かわはる（@kawaharu316）のポートフォリオサイト。制作した作品（WORKS）や技術・読書の記事（POSTS）を掲載しています。"
+    />
     <link rel="alternate" type="application/rss+xml" href="/posts/index.xml" title="kawaharu.dev" />
     <title>かわはる · 星巡り | kawaharu.dev</title>
+    <link
+      rel="preload"
+      href="/sky.webp"
+      as="image"
+      type="image/webp"
+      fetchpriority="high"
+    />
     <link
       rel="preload"
       href="/dotgothic16.woff2"
@@ -28,19 +45,15 @@ const posts = await listPosts();
       type="font/woff2"
       crossorigin
     />
-    <link rel="stylesheet" href="/scene.css" />
-    <link rel="stylesheet" href="/museum/zoom.css" />
-    <link rel="stylesheet" href="/bgm.css" />
     <ClientRouter />
-    <script is:inline src="/scene.js"></script>
-    <script is:inline defer src="/bgm.js"></script>
+    <SceneRuntime />
   </head>
   <body>
-    <Sky client:load />
+    <Sky />
     <main>
       <div class="profile">
         <div class="identity">
-          <Portraits client:load />
+          <Portraits />
           <h1>かわはる</h1>
           <a class="handle" href="https://x.com/kawaharu316">
             @kawaharu316

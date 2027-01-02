@@ -1,8 +1,16 @@
 ---
 import { ClientRouter } from "astro:transitions";
 import "./museum.css";
+import "../styles/scene.css";
+import "../styles/zoom.css";
+import "../styles/bgm.css";
 import BgmAudio from "../components/BgmAudio.astro";
-const { title } = Astro.props;
+import SceneRuntime from "../components/SceneRuntime.astro";
+interface Props {
+  title: string;
+  description?: string;
+}
+const { title, description } = Astro.props;
 ---
 <!doctype html>
 <html lang="ja">
@@ -10,14 +18,11 @@ const { title } = Astro.props;
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <link rel="canonical" href={new URL(Astro.url.pathname, Astro.site)} />
+    {description && <meta name="description" content={description} />}
     <link rel="icon" href="/paw.png" />
     <title>{title} | kawaharu.dev</title>
-    <link rel="stylesheet" href="/scene.css" />
-    <link rel="stylesheet" href="/museum/zoom.css" />
-    <link rel="stylesheet" href="/bgm.css" />
     <ClientRouter />
-    <script is:inline src="/scene.js"></script>
-    <script is:inline defer src="/bgm.js"></script>
+    <SceneRuntime />
   </head>
   <body class="museum">
     <header>

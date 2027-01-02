@@ -27,7 +27,13 @@ const heading = id.toUpperCase();
     </h2>
     {entries.map((item) => (
       <a class="row" href={item.href}>
-        <img src={item.icon} alt="" />
+        <img
+          src={item.icon === "/paw.png" ? "/paw-thumb.webp" : item.icon}
+          alt=""
+          width="45"
+          height="45"
+          decoding="async"
+        />
         <span>
           {item.title}
           {item.subtitle && (

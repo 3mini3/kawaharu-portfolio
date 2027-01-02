@@ -1,0 +1,80 @@
+---
+const images = [
+  { id: "photo", name: "プロフィール写真", thumb: "/photo-thumb.webp", full: "/photo.webp" },
+  { id: "paw", name: "肉球アイコン", thumb: "/paw-thumb.webp", full: "/paw.webp" },
+];
+---
+<div class="icons">
+  {images.map((image) => (
+    <button
+      type="button"
+      class={image.id}
+      aria-label={image.name + "を拡大"}
+      aria-haspopup="dialog"
+      aria-controls="portrait"
+      data-portrait-src={image.full}
+      data-portrait-name={image.name}
+    >
+      <img
+        src={image.thumb}
+        alt={"かわはるの" + image.name}
+        width="67"
+        height="67"
+        decoding="async"
+        draggable="false"
+      />
+    </button>
+  ))}
+</div>
+<dialog id="portrait">
+  <img alt="" hidden />
+  <button type="button" aria-label="画像を閉じる">
+    <svg viewBox="0 0 16 16" aria-hidden="true">
+      <path
+        d="M3 3l10 10M3 13L13 3"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="2"
+      />
+    </svg>
+  </button>
+</dialog>
+
+<script>
+  function initPortraits() {
+    const dialog = document.getElementById("portrait") as HTMLDialogElement | null;
+    if (!dialog || dialog.dataset.bound) return;
+    dialog.dataset.bound = "1";
+    const img = dialog.querySelector("img");
+    const closeBtn = dialog.querySelector("button");
+    const triggers = document.querySelectorAll<HTMLButtonElement>(".icons button[data-portrait-src]");
+    let lastTrigger: HTMLButtonElement | null = null;
+
+    triggers.forEach((btn) => {
+      btn.addEventListener("click", () => {
+        lastTrigger = btn;
+        const src = btn.dataset.portraitSrc || "";
+        const name = btn.dataset.portraitName || "";
+        dialog.setAttribute("aria-label", name);
+        if (img) {
+          img.src = src;
+          img.alt = "かわはるの" + name;
+          img.hidden = false;
+        }
+        dialog.showModal();
+      });
+    });
+
+    closeBtn?.addEventListener("click", () => dialog.close());
+    dialog.addEventListener("click", (e) => {
+      if (e.target === dialog) dialog.close();
+    });
+    dialog.addEventListener("close", () => {
+      if (img) img.hidden = true;
+      lastTrigger?.focus({ preventScroll: true });
+    });
+  }
+
+  document.addEventListener("astro:page-load", initPortraits);
+  if (document.readyState !== "loading") initPortraits();
+</script>

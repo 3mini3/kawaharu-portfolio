@@ -34,8 +34,11 @@ body {
 .scene {
   z-index: -1;
 }
-.scene img {
-  object-fit: fill;
+.scene-sky {
+  background: url(/sky.webp) center / 100% 100% no-repeat;
+}
+.scene-land {
+  background: url(/land.webp) center / 100% 100% no-repeat;
 }
 .clear main {
   opacity: 0;
@@ -307,17 +310,18 @@ footer {
   .scene {
     background: #060f25;
   }
-  .scene img {
+  .scene-sky,
+  .scene-land {
     position: absolute;
-    object-fit: cover;
-    object-position: 69% center;
+    background-size: cover;
+    background-position: 69% center;
   }
-  .scene img:first-child {
+  .scene-sky {
     height: calc(var(--profile) * 1.44);
   }
-  .scene img:last-of-type {
+  .scene-land {
     height: calc(var(--profile) * 1.39);
-    object-position: 60% center;
+    background-position: 60% center;
   }
   .scene canvas {
     mask-image: linear-gradient(
@@ -368,10 +372,10 @@ footer {
   .row span {
     word-break: auto-phrase;
   }
-  .clear .scene img:first-child,
-  .clear .scene img:last-of-type {
+  .clear .scene-sky,
+  .clear .scene-land {
     height: 100%;
-    object-position: 69% center;
+    background-position: 69% center;
   }
   .clear .scene canvas {
     mask-image: none;

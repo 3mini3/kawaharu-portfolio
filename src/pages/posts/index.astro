@@ -3,7 +3,7 @@ import Cafe from "../../layouts/Cafe.astro";
 import { listPosts } from "../../posts";
 const posts = await listPosts();
 ---
-<Cafe title="記事一覧 | kawaharu.dev" archive>
+<Cafe title="記事一覧 | kawaharu.dev" description="かわはるのブログ記事一覧。技術メモや読書記録などをまとめています。" archive>
   <header slot="heading">
     <div class="tag"><img src="/book.svg" alt="" /> POSTS</div>
     <h1>記事一覧</h1>
