@@ -1,0 +1,31 @@
+# kawaharu.dev
+
+> かわはる（@kawaharu316）の個人ポートフォリオサイト。ドット絵と星空をテーマに、制作したアプリケーション・ツール（WORKS）や技術・読書に関するブログ記事（POSTS）を公開しています。
+
+## Pages
+
+- [Home](https://kawaharu.dev/): かわはるのプロフィール、外部リンク、作品・記事一覧。
+- [Works](https://kawaharu.dev/works/): 美術館ギャラリー形式の作品一覧（WORKS）。
+- [Posts](https://kawaharu.dev/posts/): ブログ記事一覧（POSTS）。
+- [RSS Feed](https://kawaharu.dev/posts/index.xml): ブログ記事の RSS フィード。
+
+## Works
+
+- [kawaharu.dev](https://kawaharu.dev/works/kawaharu-dev/): かわはるのホームページ（Web / Pixel Art, 2027）。
+- [UVC Lab](https://kawaharu.dev/works/uvc-lab/): Windows で接続したカメラのパラメータをフルに使用できる研究・実験用カメラアプリ。YOLOE26 を用いたテキスト指定オートフォーカス機能を搭載（Rust / Windows / UVC, 2026）。
+- [W4ND](https://kawaharu.dev/works/w4nd-annotation-tool/): SAM3・Molmo3 と Nano Banana 3 を組み合わせてマスクを整える画像アノテーションツール（Python / Gradio, 2026）。
+
+## Posts
+
+- [QWERTY配列をやめた話](https://kawaharu.dev/posts/qwerty/): 大西拓磨さんの「大西配列」を使用しはじめて3年目の移行感想（2027-01-02）。
+- [「構造化された先延ばし理論」翻訳と感想](https://kawaharu.dev/posts/%E6%A7%8B%E9%80%A0%E5%8C%96%E3%81%95%E3%82%8C%E3%81%9F%E5%85%88%E5%BB%B6%E3%81%B0%E3%81%97%E7%90%86%E8%AB%96%E7%BF%BB%E8%A8%B3%E3%81%A8%E6%84%9F%E6%83%B3/): ジョン・ペリーの随筆の翻訳と感想（2025-11-21）。
+- [【Minecraft1.21.8】 Modの導入について（Fabric編）](https://kawaharu.dev/posts/minecraft1.21.8fabric%E3%81%AE%E5%B0%8E%E5%85%A5%E3%81%AB%E3%81%A4%E3%81%84%E3%81%A6/): Fabric で Mod を使うまでの手順（2025-06-21）。
+
+## Links
+
+- [X (@kawaharu316)](https://x.com/kawaharu316): X プロフィール。
+- [GitHub (3mini3)](https://github.com/3mini3): GitHub リポジトリ一覧。
+- [note](https://note.com/kawaharu316): note の記事一覧。
+- [Qiita](https://qiita.com/kawaharu316): Qiita の技術記事一覧。
+- [LinkedIn](https://www.linkedin.com/in/haruto-kawaguchi-8354b23b4/): LinkedIn プロフィール。
+- [Email](mailto:mail@kawaharu.dev): 連絡先メールアドレス。
